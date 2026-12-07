@@ -34,14 +34,18 @@ body{touch-action:none}
 .mb:hover,.mb:active{background:#d8c84a;color:#111;letter-spacing:.28em}
 .ft{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));opacity:.6;font-size:14px;margin:0}
 body.tt #c,body.tt #d,body.tt #x,body.tt #b,body.tt #m,body.tt .tb{display:none!important}
+#ov.s{background:rgba(0,0,0,.3)}
+#ov .rw2{margin:14px 0;text-align:left}#ov .rw2 input{width:100%;padding:0;background:none;border:0}
+#tg{position:fixed;inset:0;pointer-events:none}.tag{position:absolute;transform:translate(-50%,-50%);font-size:15px;color:#9fe;text-shadow:0 0 4px #000,0 0 2px #000;white-space:nowrap}
+body.tt #tg{display:none}
 </style></head><body>
 <div id="sl"></div><div class="h" id="a"><i>●</i> REC<br><span id="sp"></span></div>
 <div class="h" id="b"><span id="nv"></span><br>BATT ▮▮▮▯</div>
 <div class="h" id="c"></div><div class="h" id="d"></div><div class="h" id="x">＋</div><div class="h" id="m"></div>
-<div id="js"><div id="jk"></div></div><button class="tb" id="hb" onclick="tryHide()">隠れる</button><button class="tb" id="nb" onclick="nvOn=1-nvOn">NV</button>
+<div id="tg"></div><div id="js"><div id="jk"></div></div><button class="tb" id="hb" onclick="tryHide()">隠れる</button><button class="tb" id="nb" onclick="nvOn=1-nvOn">NV</button>
 <div id="ov"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="firebase-config.js"></script>
+<script src="firebase-config.js" onerror="window.CFGERR=1"></script>
 <script>
 const R=Math.random,$=i=>document.getElementById(i),T=3,H=3;
 const rn=new THREE.WebGLRenderer({powerPreference:'high-performance'});rn.setPixelRatio(1);document.body.prepend(rn.domElement);
@@ -77,6 +81,11 @@ const wm=new THREE.MeshStandardMaterial({map:wp,roughness:1}),fm=new THREE.MeshS
 const amb=new THREE.AmbientLight(0xffe7a0,.5);scene.add(amb);
 const PL=[];for(let i=0;i<4;i++){const p=new THREE.PointLight(0xffe9b0,1.6,15,1.7);scene.add(p);PL.push(p)}
 const nvL=new THREE.PointLight(0xffffff,0,16,1.5);cam.add(nvL);
+const tint=(t,c,rx,ry)=>tx(256,256,(g,w,h)=>{g.drawImage(t.image,0,0);g.globalCompositeOperation='multiply';g.fillStyle=c;g.fillRect(0,0,w,h)},rx,ry);
+const wmR=new THREE.MeshStandardMaterial({map:tint(wp,'#ff5a50',1,1),roughness:1}),wmW=new THREE.MeshStandardMaterial({map:ct,roughness:1}),
+fmC=new THREE.MeshStandardMaterial({map:tx(256,256,(g,w,h)=>{g.fillStyle='#777';g.fillRect(0,0,w,h);for(let r=0;r<8;r++)for(let x=-64;x<w+64;x+=64){g.fillStyle=((x/64+r)&1)?'#111':'#e8e8e8';g.fillRect(x+(r&1)*32,r*32+1,64,30)}},2,2),roughness:.9}),
+fmD=new THREE.MeshStandardMaterial({map:tx(256,256,(g,w,h)=>{g.fillStyle='#8a7a3a';g.fillRect(0,0,w,h);g.fillStyle='#2a2410';for(let i=-4;i<12;i++){g.beginPath();g.moveTo(i*32,0);g.lineTo(i*32+16,0);g.lineTo(i*32+16-h,h);g.lineTo(i*32-h,h);g.fill()}},2,2),roughness:1}),
+fmWt=new THREE.MeshStandardMaterial({map:tint(cp,'#5a9ad8',2,2),roughness:.25,metalness:.2}),fxR=new THREE.MeshBasicMaterial({color:0xff5040});
 // ---- infinite chunk world (16x16 tiles / chunk)
 let SEED=1,FX=[],LK=[],ex=0,ez=0;const CH=new Map(),CHM=new Map(),D4=[[1,0],[-1,0],[0,1],[0,-1]],WN=81;
 const hs=(a,b,c)=>{let h=Math.imul(a*374761393+b*668265263+c*2147483647^SEED,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);return(h^h>>>16)>>>0};
@@ -86,26 +95,46 @@ function chunk(cx,cz){const k=cx*100003+cz;let c=CH.get(k);if(c)return c;
  while(st.length){const[x,z]=st[st.length-1],nb=D4.filter(d=>{const X=x+d[0],Z=z+d[1];return X>=0&&Z>=0&&X<8&&Z<8&&!seen[Z*8+X]});if(!nb.length){st.pop();continue}const d=nb[r()*nb.length|0],X=x+d[0],Z=z+d[1];seen[Z*8+X]=1;g[(2*Z+1)*16+2*X+1]=0;g[(2*z+1+d[1])*16+2*x+1+d[0]]=0;st.push([X,Z])}
  for(let k=0;k<30;k++)g[(1+r()*14|0)*16+(1+r()*14|0)]=0;
  for(let k=0;k<3;k++){g[(1+2*(r()*8|0))*16]=0;g[1+2*(r()*8|0)]=0}
- c={g,br:0};
- if((cx||cz)&&r()<.3){c.br=1;for(let j=6;j<9;j++)for(let i=3;i<12;i++)g[j*16+i]=i>3&&i<11?2:0;for(let i=4;i<11;i++)g[80+i]=g[144+i]=1}
- else if(r()<.5){const i=2+r()*8|0,j=2+r()*8|0;for(let a=0;a<5;a++)for(let b=0;b<5;b++)g[(j+b)*16+i+a]=0;g[(j+2)*16+i+2]=1}
+ c={g,br:0,kd:0,H:3,wp:0,fl:0,lt:0,ld:80,tilt:0,room:0};
+ const S=(i,j,v)=>{g[j*16+i]=v},F=(a,b,e,f,v)=>{for(let j=b;j<=f;j++)for(let i=a;i<=e;i++)g[j*16+i]=v},q=(cx||cz)?hs(cx,cz,3)%1000/10:-1;
+ let kd=0;if(q>=30){let a=q-30;const Wt=[8,7,7,2,1.5,6,4,5,5,5,5,2.5,5,1.5,5];for(let i=0;i<15;i++){if(a<Wt[i]){kd=i+1;break}a-=Wt[i]}}
+ c.kd=kd;
+ switch(kd){
+  case 1:c.br=1;F(3,6,11,8,0);F(4,6,10,8,2);F(4,5,10,5,1);F(4,9,10,9,1);break;
+  case 2:F(1,1,15,15,0);for(let j=2;j<=14;j+=2)for(let i=2;i<=14;i+=2)if(r()<.88)S(i,j,1);break;
+  case 3:{F(2,3,2,12,0);F(13,3,14,12,0);F(3,2,12,2,1);F(3,13,12,13,1);F(3,3,12,12,3);let rw=3+r()*10|0;for(let i=3;i<=12;i++){S(i,rw,0);if(r()<.5){const n2=Math.max(3,Math.min(12,rw+(r()<.5?1:-1)));S(i,n2,0);rw=n2}}
+   for(let j=3;j<=12;j++)for(let i=3;i<=12;i++)if(g[j*16+i]===3&&r()<.4)S(i,j,0);break}
+  case 4:F(1,1,15,15,0);c.ld=30;break;
+  case 5:F(3,3,13,13,0);F(2,2,14,2,1);F(2,14,14,14,1);F(2,3,2,13,1);F(14,3,14,13,1);S(8,2,0);S(8,1,0);S(8,14,0);S(8,15,0);S(2,8,0);S(1,8,0);S(14,8,0);S(15,8,0);c.wp=1;c.lt=3;break;
+  case 6:c.H=1.9;break;
+  case 7:F(1,1,15,15,0);for(let j=3;j<=13;j+=4)for(let i=3;i<=13;i+=4)S(i,j,1);c.H=9;c.ld=45;break;
+  case 8:F(2,2,14,14,0);c.fl=1;break;
+  case 9:F(2,2,14,14,0);S(2,2,1);S(14,2,1);S(2,14,1);S(14,14,1);c.tilt=1;break;
+  case 10:F(2,2,14,14,0);c.fl=2;break;
+  case 11:c.lt=1;break;
+  case 12:c.wp=2;c.lt=2;c.ld=100;break;
+  case 13:F(2,2,14,14,0);c.fl=3;break;
+  case 14:F(1,1,15,15,1);F(1,1,15,1,0);F(1,15,15,15,0);F(1,1,1,15,0);F(15,1,15,15,0);F(5,5,11,11,0);F(8,2,8,4,0);c.room=1;c.ld=50;break;
+  case 15:c.ld=70;break;
+  default:if(r()<.5){const i=2+r()*8|0,j=2+r()*8|0;F(i,j,i+4,j+4,0);S(i+2,j+2,1)}}
  CH.set(k,c);return c}
 const ti=x=>Math.floor(x/T),tv=(i,j)=>chunk(i>>4,j>>4).g[(j&15)*16+(i&15)],W=(x,z)=>tv(ti(x),ti(z))===1,blk=(x,z)=>W(x-.38,z-.38)||W(x+.38,z-.38)||W(x-.38,z+.38)||W(x+.38,z+.38);
-const floorOK=(x,z)=>{const i=ti(x),j=ti(z);return tv(i,j)!==2||Math.abs(z-((j>>4)*16+7.5)*T)<.55};
+const floorOK=(x,z)=>{const i=ti(x),j=ti(z),v=tv(i,j);return v===3?false:v!==2||Math.abs(z-((j>>4)*16+7.5)*T)<.55};
 function bfs(i,j){const d=new Int16Array(WN*WN).fill(-1),ox=i-40,oz=j-40,q=[40+40*WN];d[q[0]]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%WN,z=c/WN|0;for(const a of D4){const X=x+a[0],Z=z+a[1];if(X>=0&&Z>=0&&X<WN&&Z<WN&&d[X+Z*WN]<0&&tv(ox+X,oz+Z)===0){d[X+Z*WN]=d[c]+1;q.push(X+Z*WN)}}}return{d,ox,oz}}
 function los(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),k=Math.ceil(d/.6);for(let i=1;i<k;i++){const t=i/k;if(W(ax+(bx-ax)*t,az+(bz-az)*t))return 0}return 1}
 const bxg=new THREE.BoxGeometry(T,H,T),dpg=new THREE.BoxGeometry(T,33,T),fgg=new THREE.PlaneGeometry(T,T).rotateX(-Math.PI/2),cgg=new THREE.PlaneGeometry(T,T).rotateX(Math.PI/2),lgg=new THREE.PlaneGeometry(1.3,.55).rotateX(Math.PI/2),lkg=new THREE.BoxGeometry(.9,2.1,.7),brg=new THREE.BoxGeometry(7*T,.12,1.1);
 {const u=dpg.attributes.uv;for(let i=0;i<u.count;i++)u.setY(i,u.getY(i)*11)}
 const lkm=new THREE.MeshStandardMaterial({color:0x56655a,roughness:.5,metalness:.5}),brm=new THREE.MeshStandardMaterial({color:0x5e4f26,roughness:1});
-function mesh(cx,cz){const c=chunk(cx,cz),g=new THREE.Group(),m=new THREE.Matrix4(),A=[[],[],[],[],[]],fx=[],lk=[],r=rng(hs(cx,cz,9));
+function mesh(cx,cz){const c=chunk(cx,cz),g=new THREE.Group(),m=new THREE.Matrix4(),A=[[],[],[],[],[]],fx=[],lk=[],r=rng(hs(cx,cz,9)),Hc=c.H,wmat=[wm,wmR,wmW][c.wp],fmat=[fm,fmC,fmD,fmWt][c.fl],xm=c.lt===3?fxR:fxm;
  for(let lj=0;lj<16;lj++)for(let li=0;li<16;li++){const v=c.g[lj*16+li],i=cx*16+li,j=cz*16+lj,p=[(i+.5)*T,(j+.5)*T];
-  if(v===1){const n2=D4.map(d=>tv(i+d[0],j+d[1]));if(n2.includes(2))A[1].push(p);else if(n2.some(q=>q!==1))A[0].push(p)}
-  else{A[3].push(p);if(v===0){A[2].push(p);if((li&lj&1)&&hs(i,j,7)%100<80){fx.push({x:p[0],z:p[1]});A[4].push(p)}}}}
+  if(v===1){const n2=D4.map(d=>tv(i+d[0],j+d[1]));if(n2.includes(2)||n2.includes(3))A[1].push(p);else if(n2.some(q=>q!==1))A[0].push(p)}
+  else{A[3].push(p);if(v===0){A[2].push(p);if((li&lj&1)&&hs(i,j,7)%100<c.ld){fx.push({x:p[0],z:p[1],y:Hc-.5,r:c.lt===3});A[4].push(p)}}}}
  const add=(ge,ma,a,y)=>{if(!a.length)return;const im=new THREE.InstancedMesh(ge,ma,a.length);a.forEach((p,k)=>{m.setPosition(p[0],y,p[1]);im.setMatrixAt(k,m)});g.add(im)};
- add(bxg,wm,A[0],H/2);add(dpg,wm,A[1],H-16.5);add(fgg,fm,A[2],0);add(cgg,cm,A[3],H);add(lgg,fxm,A[4],H-.02);
- for(let k=0;k<2;k++)if(r()<.6)for(let t=0;t<20;t++){const li=1+r()*14|0,lj=1+r()*14|0,i=cx*16+li,j=cz*16+lj;if(c.g[lj*16+li]!==0)continue;const s=D4.find(d=>tv(i+d[0],j+d[1])===1);if(!s)continue;
-  const x=(i+.5)*T,z=(j+.5)*T,o=T/2-.4,l=new THREE.Mesh(lkg,lkm);l.position.set(x+s[0]*o,1.05,z+s[1]*o);l.rotation.y=Math.atan2(-s[0],-s[1]);g.add(l);lk.push({x:l.position.x,z:l.position.z,fx:x,fz:z,ya:Math.atan2(s[0],s[1])});break}
+ m.makeScale(1,Hc/H,1);add(bxg,wmat,A[0],Hc/2);m.identity();add(dpg,wmat,A[1],Hc-16.5);add(fgg,fmat,A[2],0);add(cgg,cm,A[3],Hc);add(lgg,xm,A[4],Hc-.02);
+ const nL=c.kd===15?16:2;for(let k=0;k<nL;k++)if(r()<(nL>2?.9:.6))for(let t=0;t<20;t++){const li=1+r()*14|0,lj=1+r()*14|0,i=cx*16+li,j=cz*16+lj;if(c.g[lj*16+li]!==0)continue;const s=D4.find(d=>tv(i+d[0],j+d[1])===1);if(!s)continue;
+  const x=(i+.5)*T,z=(j+.5)*T,o=T/2-.4,l=new THREE.Mesh(lkg,lkm),sc=Math.min(1,(Hc-.05)/2.1);l.scale.y=sc;l.position.set(x+s[0]*o,1.05*sc,z+s[1]*o);l.rotation.y=Math.atan2(-s[0],-s[1]);g.add(l);lk.push({x:l.position.x,z:l.position.z,fx:x,fz:z,ya:Math.atan2(s[0],s[1])});break}
  if(c.br){const b=new THREE.Mesh(brg,brm);b.position.set((cx*16+7.5)*T,-.06,(cz*16+7.5)*T);g.add(b)}
+ if(c.room){const bx=(cx*16+8.5)*T,bz=(cz*16+8.5)*T,tb=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,.9),brm),ch=new THREE.Mesh(new THREE.BoxGeometry(.5,.9,.5),brm),bl=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),fxm);tb.position.set(bx,.4,bz);ch.position.set(bx+1.3,.45,bz+.2);bl.position.set(bx,2.3,bz);g.add(tb,ch,bl);fx.push({x:bx,z:bz,y:2.3,r:0})}
  g.userData={fx,lk};scene.add(g);return g}
 function stream(){const a=Math.floor(P.x/48),b=Math.floor(P.z/48);let ch=0;for(let x=a-1;x<=a+1;x++)for(let z=b-1;z<=b+1;z++){const k=x+','+z;if(!CHM.has(k)){CHM.set(k,mesh(x,z));ch=1}}
  for(const[k,g]of CHM){const q=k.split(',').map(Number);if(Math.abs(q[0]-a)>2||Math.abs(q[1]-b)>2){scene.remove(g);CHM.delete(k);ch=1}}
@@ -161,15 +190,16 @@ function evt(){if(!ac)return;const r=R(),a=R()*6.28,d=7+R()*14,p=pan(P.x+Math.co
  else if(r<.84)for(let i=0;i<9;i++)setTimeout(()=>burst(5000,1.5,.002,.06,.3,p),i*70);
  else screech(p,.4,1.8)}
 // ---- state
+let SET={wall:1,lamp:1,shake:1},BE=[],HT={},MYV=0,gsn=0,gsnSeen=null,OFF=0,SB=0,DK=1,TL=0,LASTK=-1;try{Object.assign(SET,JSON.parse(localStorage.getItem("bset")||"{}"))}catch(e){}
 let state='title',P,yaw=0,pitch=0,keys={},nvOn=0,gi,gT,gF,pF,bo,gs,ev,hb,gc,pq,fr=0,lk=0,drag=0,pt=0,lf=1;
-function reset(sd){CHM.forEach(g=>scene.remove(g));CHM.clear();CH.clear();SEED=sd??(R()*1e9|0);FX=[];LK=[];
+function reset(sd){CHM.forEach(g=>scene.remove(g));CHM.clear();CH.clear();SEED=sd??(R()*1e9|0);FX=[];LK=[];BE=[];{const q2=rng(SEED^0xB10C);let t2=60+q2()*60;for(let k=0;k<150;k++){BE.push({s:t2,fl:1.4,off:3+q2()*2});t2+=110+q2()*80}}HT={};MYV=0;gsn=0;gsnSeen=null;LASTK=-1;
  P={x:1.5*T,z:1.5*T,st:100,step:0,bob:0,t:0,sprint:0,tired:0,sk:0,lives:2,inv:0,hid:0,y:0,vy:0,fall:0,sc:0,br:0};$('sl').style.display='none';
  yaw=tv(2,1)?Math.PI:-Math.PI/2;pitch=0;
  const q=rng(SEED^0x5bd1e995),a=q()*6.283,dd=(1000+q()*500)/T,ci=Math.round(1+Math.cos(a)*dd),cj=Math.round(1+Math.sin(a)*dd);let f=0;
  for(let r=0;r<40&&!f;r++)for(let i=-r;i<=r&&!f;i++)for(let j=-r;j<=r;j++)if((Math.abs(i)===r||Math.abs(j)===r)&&tv(ci+i,cj+j)===0){ex=(ci+i+.5)*T;ez=(cj+j+.5)*T;f=1;break}
  eg.position.set(ex,0,ez);eg.rotation.y=R()*6.28;if(exP)at(exP,ex,1.2,ez);
  gi={alive:0,x:0,z:0,dx:0,dz:1,ph:0,st:0,tm:35};gg.visible=false;gT={x:0,z:0};gF=null;gc=0;gs=25;smi.forEach(s=>{s.on=0;s.spr.visible=false;s.seen=0;s.tm=70});
- bo={on:0,e:0,fl:0,off:0,next:90+R()*40,m:0,ph:0};ev=3;hb=0;pq=0;sh.visible=false;pF=null;U.dmg.value=0;stream();cam.position.set(P.x,1.62,P.z);
+ bo={on:0,e:0,fl:0,off:0,k:0,m:0,ph:0};ev=3;hb=0;pq=0;sh.visible=false;pF=null;U.dmg.value=0;stream();cam.position.set(P.x,1.62,P.z);
  msg('出口は遥か1000m以上先。…どこかで低い音が鳴っている。',8000)}
 function msg(t,ms){const m=$('m');m.textContent=t;m.style.opacity=1;clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.opacity=0,ms||5000)}
 function chase(e,Fd,tx,tz,sp,dt){const i=ti(e.x),j=ti(e.z),X0=i-Fd.ox,Z0=j-Fd.oz,c=(X0>=0&&Z0>=0&&X0<WN&&Z0<WN)?Fd.d[X0+Z0*WN]:-1;let bx=tx,bz=tz;
@@ -181,9 +211,10 @@ function tryHide(){if(state!=='play'||P.fall)return;if(P.hid){P.hid=0;P.x=P.hx;P
  const l=LK.find(l=>Math.hypot(l.x-P.x,l.z-P.z)<1.9);if(l){P.hid=1;P.hx=l.fx;P.hz=l.fz;P.x=l.x;P.z=l.z;yaw=l.ya;pitch=0;$('sl').style.display='block';if(ac)burst(300,2,.01,.2,.3,mg)}}
 function showSh(){for(let d=11;d>=4;d--){const x=P.x-Math.sin(yaw)*d,z=P.z-Math.cos(yaw)*d;if(!W(x,z)&&los(P.x,P.z,x,z)){sh.position.set(x,0,z);sh.rotation.y=Math.atan2(P.x-x,P.z-z);sh.visible=true;return}}}
 function ov(h){const o=$('ov');o.innerHTML=h;o.style.display=h?'flex':'none';o.className=h===TITLE?'t':''}
-function die(){if(state!=='play')return;state='dead';if(ac){screech(mg,.9,1.2);burst(1000,.3,.01,.8,.8,mg,'highpass');mg.gain.setTargetAtTime(0,ac.currentTime+1.4,.15)}
+function die(){if(state!=='play')return;state='dead';if(ON)try{FB.d.update(myRef,{h:1,d:1})}catch(e){}if(ac){screech(mg,.9,1.2);burst(1000,.3,.01,.8,.8,mg,'highpass');mg.gain.setTargetAtTime(0,ac.currentTime+1.4,.15)}
  setTimeout(()=>ov('<h1 style="color:#e33">SIGNAL LOST</h1><p>録画はここで途切れている…</p><p>クリックでもう一度</p><p class="nc"><button class="btn" onclick="toTitle()">タイトルへ</button></p>'),1300)}
-function hit(){if(P.inv>0||P.hid)return;if(P.lives<=0){die();return}P.lives--;P.inv=4;P.sk=1;U.glt.value=1;if(ac)screech(mg,.6,.8);gi.alive=0;gi.tm=30;gg.visible=false;smi.forEach(s=>{s.on=0;s.tm=50;s.spr.visible=false});msg('捕まりかけた…！ 残りチャンス '+P.lives,3500)}
+function killMobs(){gi.alive=0;gi.tm=30;gg.visible=false;smi.forEach(s=>{s.on=0;s.tm=50;s.spr.visible=false})}
+function hit(){if(P.inv>0||P.hid)return;if(P.lives<=0){die();return}P.lives--;P.inv=4;P.sk=1;U.glt.value=1;if(ac)screech(mg,.6,.8);P.ht=Date.now();killMobs();msg('捕まりかけた…！ 残りチャンス '+P.lives,3500)}
 function win(){state='win';if(ac){tone('sine',392,784,.01,2.5,.3,mg);mg.gain.setTargetAtTime(0,ac.currentTime+2.5,.3)}
  ov('<h1>ESCAPED</h1><p>換気口を抜け、LEVEL 1 へ。生還タイム '+tm(P.t)+'</p><p>…だが、録画はまだ回っている。</p><p>クリックでもう一度</p><p class="nc"><button class="btn" onclick="toTitle()">タイトルへ</button></p>')}
 const tm=s=>{s|=0;return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -191,42 +222,50 @@ function upd(dt){
  P.t+=dt;P.inv=Math.max(0,P.inv-dt);if(keys.ArrowLeft)yaw+=1.9*dt;if(keys.ArrowRight)yaw-=1.9*dt;if(keys.ArrowUp)pitch=Math.min(1.3,pitch+1.3*dt);if(keys.ArrowDown)pitch=Math.max(-1.3,pitch-1.3*dt);
  const sy=Math.sin(yaw),cy=Math.cos(yaw),jm=tj.x||tj.y,f=jm?-tj.y:(keys.KeyW?1:0)-(keys.KeyS?1:0),sd=jm?tj.x:(keys.KeyD?1:0)-(keys.KeyA?1:0),mv=Math.hypot(f,sd);
  if(P.st<=0)P.tired=1;if(P.st>15)P.tired=0;P.sprint=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(tj.x,tj.y)>.92)&&mv&&!P.tired?1:0;P.st=Math.max(0,Math.min(100,P.st+(P.sprint?-14:24)*dt));
- const sp=P.sprint?5.4:2.9;
+ const cc=chunk(Math.floor(P.x/48),Math.floor(P.z/48));if(cc.kd!==LASTK){LASTK=cc.kd;if(cc.kd)msg('— '+KN[cc.kd]+' —',3500)}const sp=(P.sprint?5.4:2.9)*(cc.fl===3?.65:1);
  if(mv&&!P.hid){const wx=(-sy*f+cy*sd)/mv,wz=(-cy*f-sy*sd)/mv,nx=P.x+wx*sp*dt,nz=P.z+wz*sp*dt;if(!blk(nx,P.z))P.x=nx;if(!blk(P.x,nz))P.z=nz;P.bob+=sp*dt*1.9;P.step+=sp*dt;if(P.step>1.9){P.step=0;stp()}}
  const onB=tv(ti(P.x),ti(P.z))===2;P.br=onB&&P.sprint?P.br+dt:0;if(P.br>.15&&P.br<.2)msg('橋が軋んでいる…走るな。',2500);
  if(!P.hid&&(!floorOK(P.x,P.z)||P.br>.7||P.fall>.3)){P.fall+=dt;P.vy+=14*dt;P.y-=P.vy*dt;if(!P.sc){P.sc=1;if(ac)screech(mg,.5,1.6)}if(P.y<-25)die()}else{P.fall=0;P.vy=0;P.y*=.7;P.sc=0}
  // blackout / flicker
- lf=1;if(bo.on){bo.e+=dt;if(bo.e<bo.fl)lf=Math.sin(bo.e*55+Math.sin(bo.e*11)*6)>0?1:.08;else{lf=0;if(!bo.ph){bo.ph=1;if(ac)tone('sawtooth',140,22,.01,1.3,.35,mg);showSh();msg('照明が落ちた — N でナイトショット',4000)}
-  if(bo.e>bo.fl+bo.off){bo.on=0;bo.next=P.t+110+R()*80;sh.visible=false;lf=1;if(ac){tone('sine',60,30,.005,.6,.6,mg);burst(2000,.5,.01,.3,.2,mg)}}}}
- else if(P.t>bo.next){bo.on=1;bo.e=0;bo.fl=1.4;bo.off=3+R()*2;bo.ph=0;if(ac)for(let i=0;i<6;i++)setTimeout(()=>burst(3500,1,.002,.08,.3,mg),i*120)}
+ lf=1;const gt=gtm();
+ if(bo.on){bo.e+=dt;if(bo.e<bo.fl)lf=Math.sin(bo.e*55+Math.sin(bo.e*11)*6)>0?1:.08;else{lf=0;if(!bo.ph){bo.ph=1;if(ac)tone('sawtooth',140,22,.01,1.3,.35,mg);showSh();msg('照明が落ちた — N でナイトショット',4000)}
+  if(bo.e>bo.fl+bo.off){bo.on=0;sh.visible=false;lf=1;if(ac){tone('sine',60,30,.005,.6,.6,mg);burst(2000,.5,.01,.3,.2,mg)}}}}
+ else{while(BE[bo.k]&&BE[bo.k].s+BE[bo.k].fl+BE[bo.k].off<gt)bo.k++;const e=BE[bo.k];if(e&&gt>=e.s){bo.on=1;bo.e=gt-e.s;bo.fl=e.fl;bo.off=e.off;bo.ph=0;bo.k++;if(ac&&bo.e<.3)for(let i=0;i<6;i++)setTimeout(()=>burst(3500,1,.002,.08,.3,mg),i*120)}}
  if(!bo.on&&R()<.0007)bo.m=.07;if(bo.m>0){bo.m-=dt;lf=.65}
- amb.intensity=.05+.45*lf+(nvOn?.18:0);const k=.1+.9*lf;fxm.color.setRGB(k,k*.96,k*.8);nvL.intensity=nvOn?1.1:0;
- if(fr%10===0)stream();if(fr++%3===0)FX.sort((a,b)=>(a.x-P.x)**2+(a.z-P.z)**2-((b.x-P.x)**2+(b.z-P.z)**2));
- for(let i=0;i<4&&i<FX.length;i++){PL[i].position.set(FX[i].x,H-.5,FX[i].z);PL[i].intensity=1.6*lf}
- // giant
- pq-=dt;if(pq<=0){pq=.5;pF=bfs(ti(P.x),ti(P.z))}
- let dG=999;
- if(!gi.alive){gi.tm-=dt;if(gi.tm<=0){const p=spawn(50,80);if(p){gi.alive=1;gi.x=p[0];gi.z=p[1];gT={x:gi.x,z:gi.z};gF=null;gc=0;gs=10;gg.visible=true}else gi.tm=3}}
- else{dG=Math.hypot(gi.x-P.x,gi.z-P.z);gc-=dt;const near=!P.hid&&(dG<14||(P.sprint&&dG<22));
-  if(gc<=0){gc=.6;if(near||!gF||Math.hypot(gi.x-gT.x,gi.z-gT.z)<2.2){const t=near?[P.x,P.z]:rtile(gi.x,gi.z,25);gT={x:t[0],z:t[1]};gF=bfs(ti(gT.x),ti(gT.z))}}
+ if(fr%10===0)stream();if(fr++%3===0)FX.sort((a,b)=>(a.x-P.x)**2+(a.z-P.z)**2-((b.x-P.x)**2+(b.z-P.z)**2));lightUp();
+ // mobs (authority simulates, others mirror)
+ const AU=isAuth(),tg=[{x:P.x,z:P.z,h:P.hid,me:1}];
+ if(ON)for(const u in rem)if(u!==FB.uid){const r=rem[u];if(!r.d&&r.x!=null)tg.push({x:r.x,z:r.z,h:r.h});if(HT[u]===undefined)HT[u]=r.ht;else if(r.ht&&r.ht!==HT[u]){HT[u]=r.ht;if(AU)killMobs()}}
+ const nt=(x,z)=>{let b=null,bd=1e9;tg.forEach(t=>{const d=Math.hypot(t.x-x,t.z-z);if(!t.h&&d<bd){bd=d;b=t}});return b},dmin=(x,z)=>Math.min.apply(null,tg.map(t=>Math.hypot(t.x-x,t.z-z)));
+ let dG=999,MB=null;
+ if(!AU){const a=rem[Object.keys(rem).sort()[0]];MB=a&&a.mb;if(MB){const e=Math.min(1,dt*8),mx=(o,x,z)=>{const dx=x-o.x,dz=z-o.z;o.dx=dx;o.dz=dz;o.x+=dx*e;o.z+=dz*e;return Math.hypot(dx,dz)*e};
+  if(MB[0]&&!gi.alive){gi.x=MB[1];gi.z=MB[2]}gi.alive=MB[0];gg.visible=!!MB[0];if(MB[0])gi.ph+=mx(gi,MB[1],MB[2])*Math.PI/4;
+  smi.forEach((s,k)=>{const o=3+3*k;if(MB[o]&&!s.on){s.x=MB[o+1];s.z=MB[o+2]}s.on=MB[o];s.spr.visible=!!MB[o];if(MB[o])mx(s,MB[o+1],MB[o+2])})}}
+ else if(!gi.alive){gi.tm-=dt;if(gi.tm<=0){const p=spawn(50,80);if(p){gi.alive=1;gi.x=p[0];gi.z=p[1];gT={x:gi.x,z:gi.z};gF=null;gc=0;gs=10;gg.visible=true}else gi.tm=3}}
+ else{const t=nt(gi.x,gi.z),dn=t?Math.hypot(t.x-gi.x,t.z-gi.z):999;gc-=dt;const near=t&&(dn<14||(t.me&&P.sprint&&dn<22));
+  if(gc<=0){gc=.6;if(near||!gF||Math.hypot(gi.x-gT.x,gi.z-gT.z)<2.2){const q=near?[t.x,t.z]:rtile(gi.x,gi.z,25);gT={x:q[0],z:q[1]};gF=bfs(ti(gT.x),ti(gT.z))}}
   const gv=near?2.5:1.8;if(gF){chase(gi,gF,gT.x,gT.z,gv,dt);gi.ph+=gv*dt*Math.PI/4}
-  const gst=Math.floor(gi.ph/Math.PI);if(gst!==gi.st){gi.st=gst;if(ac)thud(gP,1);P.sk=Math.max(P.sk,Math.max(0,1-dG/30))}
-  gg.position.set(gi.x,0,gi.z);const ta=Math.atan2(gi.dx,gi.dz);gg.rotation.y+=Math.atan2(Math.sin(ta-gg.rotation.y),Math.cos(ta-gg.rotation.y))*Math.min(1,dt*2);animG(P.t);
-  gs-=dt;if(gs<=0){gs=22+R()*20;if(ac)screech(gP,.55,1.7);if(!P.hid)msg('…何かが、こちらを探している。',3500)}
-  if(dG<2.3)hit();if(dG>130){gi.alive=0;gi.tm=25;gg.visible=false}}
+  gs-=dt;if(gs<=0){gs=22+R()*20;gsn++}if(dmin(gi.x,gi.z)>130)killMobs()}
+ if(gi.alive){dG=Math.hypot(gi.x-P.x,gi.z-P.z);const gst=Math.floor(gi.ph/Math.PI);if(gst!==gi.st){gi.st=gst;if(ac)thud(gP,1);P.sk=Math.max(P.sk,Math.max(0,1-dG/30))}
+  gg.position.set(gi.x,0,gi.z);const ta=Math.atan2(gi.dx,gi.dz);gg.rotation.y+=Math.atan2(Math.sin(ta-gg.rotation.y),Math.cos(ta-gg.rotation.y))*Math.min(1,dt*2);animG(P.t);if(dG<2.3)hit()}
+ const gv2=AU?gsn:(MB?MB[9]:null);if(gsnSeen===null)gsnSeen=gv2;else if(gv2!==null&&gv2!==gsnSeen){gsnSeen=gv2;if(ac)screech(gP,.55,1.7);if(!P.hid)msg('…何かが、こちらを探している。',3500)}
  // smilers
- let dS=99,ns=null;const ms=Math.hypot(P.x-1.5*T,P.z-1.5*T)>500?2:1;
- smi.forEach((s,k)=>{if(!s.on){s.tm-=dt;if(s.tm<=0&&k<ms&&!P.hid){const p=spawn(35,55);if(p){s.on=1;s.x=p[0];s.z=p[1];s.spr.visible=true}else s.tm=3}return}
-  const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz)||1;s.seen=d<40&&(dx*-sy+dz*-cy)/d>.55&&los(P.x,P.z,s.x,s.z);
-  if(!s.seen&&!P.hid&&d<45&&pF)chase(s,pF,P.x,P.z,bo.on?2.2:1.6,dt);const j=s.seen?.03:0;s.spr.position.set(s.x+(R()-.5)*j,1.5+Math.sin(P.t*2+s.k)*.08,s.z+(R()-.5)*j);
-  if(d>110){s.on=0;s.tm=40;s.spr.visible=false;return}
+ let dS=99,ns=null,sb=0;const ms=Math.hypot(P.x-1.5*T,P.z-1.5*T)>500?2:1;
+ smi.forEach((s,k)=>{if(AU&&!s.on){s.tm-=dt;if(s.tm<=0&&k<ms&&!P.hid){const p=spawn(35,55);if(p){s.on=1;s.x=p[0];s.z=p[1];s.q=0;s.spr.visible=true}else s.tm=3}}
+  if(!s.on)return;
+  const dx=s.x-P.x,dz=s.z-P.z,d=Math.hypot(dx,dz)||1;s.seen=d<40&&(dx*-sy+dz*-cy)/d>.55&&los(P.x,P.z,s.x,s.z);if(s.seen)sb|=1<<k;
+  if(AU){const t=nt(s.x,s.z),sa2=s.seen||(ON&&Object.keys(rem).some(u=>u!==FB.uid&&((rem[u].v||0)>>k&1)));
+   if(t&&!sa2&&Math.hypot(t.x-s.x,t.z-s.z)<45){s.q-=dt;if(s.q<=0||!s.F){s.q=.5;s.F=bfs(ti(t.x),ti(t.z))}chase(s,s.F,t.x,t.z,bo.on?2.2:1.6,dt)}
+   if(dmin(s.x,s.z)>110){s.on=0;s.tm=40;s.spr.visible=false;return}}
+  const j=s.seen?.03:0;s.spr.position.set(s.x+(R()-.5)*j,1.5+Math.sin(P.t*2+s.k)*.08,s.z+(R()-.5)*j);
   if(d<dS){dS=d;ns=s}if(d<1)hit()});
+ MYV=sb;
  if(Math.hypot(ex-P.x,ez-P.z)<1.6)win();
  // camera + fx
  const danger=Math.max(1-dG/22,1-dS/10,0);P.sk*=Math.pow(.05,dt);
- cam.position.set(P.x,1.62+P.y+Math.sin(P.bob*2)*.035*(P.sprint?1.8:1),P.z);
- const sk=P.sk*.05+danger*.004;cam.rotation.set(pitch+Math.sin(P.t*1.3)*.006+(R()-.5)*sk,yaw+(R()-.5)*sk,Math.sin(P.t*.7)*.01+Math.sin(P.bob)*.012*(mv?1:0));
- U.nv.value=nvOn;U.glt.value+=(Math.max(danger*.6,lf<.5?.35:0,P.sk)-U.glt.value)*Math.min(1,dt*6);
+ const K=SET.shake;TL+=((cc.tilt?.13:0)-TL)*Math.min(1,dt*.8);cam.position.set(P.x,1.62+P.y+Math.sin(P.bob*2)*.035*K*(P.sprint?1.8:1),P.z);
+ const sk=(P.sk*.05+danger*.004)*K;cam.rotation.set(pitch+Math.sin(P.t*1.3)*.006*K+(R()-.5)*sk,yaw+(R()-.5)*sk,(Math.sin(P.t*.7)*.01+Math.sin(P.bob)*.012*(mv?1:0))*K+TL*(1+.3*Math.sin(P.t*.4)));
+ U.nv.value=nvOn;U.glt.value+=(Math.max(danger*.6,lf<.5?.35:0,P.sk)*SET.shake-U.glt.value)*Math.min(1,dt*6);
  if(ac){lis();humG.gain.value=.07*lf;drG.gain.value=.25+(1-lf)*.15+danger*.2;at(gP,gi.x,1.5,gi.z);gGrow.gain.setTargetAtTime(Math.max(0,1-dG/38)*.9,ac.currentTime,.1);
   if(ns){at(sP,ns.x,1.5,ns.z);sG.gain.setTargetAtTime(ns.seen?0:Math.max(0,1-dS/20)*.05,ac.currentTime,.1)}
   ev-=dt;if(ev<=0){ev=5+R()*8;evt()}hb-=dt;if(danger>.15&&hb<=0){hb=.95-danger*.5;tone('sine',62,38,.005,.16,.25+danger*.5,mg);setTimeout(()=>tone('sine',58,36,.005,.14,.2+danger*.4,mg),170)}}
@@ -235,11 +274,23 @@ function upd(dt){
  const q=Math.ceil(P.st/20);$('d').textContent='LIFE '+'♥'.repeat(P.lives+1)+'  RUN '+'▮'.repeat(q)+'▯'.repeat(5-q);$('nv').textContent=(nvOn?'NIGHT SHOT':'')+(ON?' ●'+Object.keys(rem).length+'人':'');const nl=!P.hid&&LK.some(l=>Math.hypot(l.x-P.x,l.z-P.z)<1.9);$('x').textContent=P.hid?'[E] 出る':nl?'[E] 隠れる':'＋';$('x').style.opacity=P.hid||nl?.9:.35;const hb2=$('hb');hb2.style.display=(tch&&(P.hid||nl))?'block':'none';hb2.textContent=P.hid?'出る':'隠れる'}
 // ---- input / loop
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyN')nvOn=1-nvOn;if(e.code==='KeyE')tryHide();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
-addEventListener('mousedown',()=>drag=1);addEventListener('mouseup',()=>drag=0);
+addEventListener('mousedown',()=>{drag=1;if(state==='play'&&!document.pointerLockElement)lockPtr()});addEventListener('mouseup',()=>drag=0);
 addEventListener('mousemove',e=>{if(state==='play'&&(document.pointerLockElement||drag)){yaw-=e.movementX*.0022;pitch=Math.max(-1.3,Math.min(1.3,pitch-e.movementY*.0022))}});
-document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)lk=1;else if(lk&&state==='play'){state='pause';ov('<h1>PAUSE</h1><p>クリックで再開</p>')}});
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)lk=1;else if(lk&&state==='play'){state='pause';ov(PAUSE)}});
+const KN=['','細い橋の穴部屋','柱の森','穴だらけの床','空っぽの大広間','赤い部屋','低い天井','大伽藍','錯視：市松の床','傾いた部屋','錯視：流れる床','暗室','白い部屋','水没区画','ひとつだけの部屋','ロッカー街'];
+function lightUp(){const c=chunk(Math.floor(cam.position.x/48),Math.floor(cam.position.z/48));DK+=((c.lt===1?.12:1)-DK)*.05;
+ amb.intensity=(.05+.45*lf)*SET.wall*DK+(nvOn?.18:0);const k=(.1+.9*lf)*SET.lamp;fxm.color.setRGB(k,k*.96,k*.8);fxR.color.setRGB(k,k*.2,k*.16);nvL.intensity=nvOn?1.1:0;
+ for(let i=0;i<4&&i<FX.length;i++){const f=FX[i];PL[i].position.set(f.x,f.y,f.z);PL[i].color.setHex(f.r?0xff4030:0xffe9b0);PL[i].intensity=1.6*lf*SET.lamp}}
+function lockPtr(){if(tch)return;try{const p=rn.domElement.requestPointerLock();p&&p.catch&&p.catch(()=>msg('もう一度クリックすると視点操作が有効になります',3000))}catch(e){}}
+const PAUSE='<h1>PAUSE</h1><p>クリックで再開</p><p class="nc"><button class="btn" onclick="openSet(1)">グラフィック設定</button><button class="btn" onclick="toTitle()">タイトルへ</button></p>';
+const sl=(k,l,mn,mx)=>'<div class="rw2"><label>'+l+' <b id="v_'+k+'">'+SET[k].toFixed(2)+'</b></label><input type="range" min="'+mn+'" max="'+mx+'" step=".05" value="'+SET[k]+'" data-k="'+k+'" oninput="setS(this.dataset.k,this.value)"></div>';
+const SETUI=()=>'<h1 style="font-size:32px">グラフィック設定</h1><div class="nc" style="width:min(460px,90vw)">'+sl('wall','壁の反射（環境光）',.2,3)+sl('lamp','明かりの明るさ（照明）',.2,3)+sl('shake','画面の揺れ',0,2)+'<p><button class="btn" onclick="setD()">初期値</button><button class="btn" onclick="ov(SB?PAUSE:TITLE)">戻る</button></p></div>';
+function setS(k,v){SET[k]=+v;$('v_'+k).textContent=(+v).toFixed(2);try{localStorage.setItem('bset',JSON.stringify(SET))}catch(e){}}
+function openSet(p){SB=p;ov(SETUI());$('ov').classList.add('s')}
+function setD(){SET={wall:1,lamp:1,shake:1};try{localStorage.removeItem('bset')}catch(e){}openSet(SB)}
+document.addEventListener('pointerlockerror',()=>msg('もう一度クリックしてください',2500));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),LS=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
-const TITLE='<div class="lg"><span class="rc">● REC</span><h1>BACKROOMS</h1><p class="sb">LEVEL 0 — THE LOBBY</p></div><div class="nc mn"><button class="mb" onclick="start()">▶ ソロで始める</button><button class="mb" onclick="openOnline()">◈ オンライン（友達と）</button><button class="mb" onclick="ov(HOW)">？ 遊び方</button></div><p class="ft">🎧 ヘッドホン推奨 ／ 暗い部屋で</p>';
+const TITLE='<div class="lg"><span class="rc">● REC</span><h1>BACKROOMS</h1><p class="sb">LEVEL 0 — THE LOBBY</p></div><div class="nc mn"><button class="mb" onclick="start()">▶ ソロで始める</button><button class="mb" onclick="openOnline()">◈ オンライン（友達と）</button><button class="mb" onclick="openSet(0)">⚙ グラフィック設定</button><button class="mb" onclick="ov(HOW)">？ 遊び方</button></div><p class="ft">🎧 ヘッドホン推奨 ／ 暗い部屋で</p>';
 const HOW='<h1 style="font-size:34px">遊び方</h1><div class="nc" style="max-width:640px;text-align:left"><p>古いビデオカメラを手に、あなたはバックルームズのレベル0へ迷い込んだ。黄ばんだ壁紙、湿ったカーペット、鳴り止まない蛍光灯のハム音。照明が落ちたとき、“彼ら”は動き出す。</p><p>■ 目的：1000〜1500m先にある緑の出口へ。画面左下のナビが方向と距離を示す。</p><p>■ 隠れる：壁際のロッカーに入れば、怪物がすぐ横にいてもやり過ごせる。</p><p>■ 穴と橋：底なしの穴に架かる細い橋は、走ると軋んで落ちる。</p><p>■ 敵：巨大な怪物は足音と地響きで接近を知らせる。スマイラーは見つめている間は動かない。捕まってもチャンスは2回。</p><p>■ オンライン：公開／非公開ルームで友達と同じ迷路を探索できる。</p><p>PC: WASD移動／Shift走る／マウス視点／N ナイトショット／E 隠れる<br>スマホ: 左画面スワイプで移動（端まで倒すとダッシュ）／右画面で視点／ボタンで隠れる</p><p style="text-align:center"><button class="btn" onclick="ov(TITLE)">戻る</button></p></div>';
 let tj={x:0,y:0},FB=null,ON=null,MY=null,myRef=null,offP=null,offLb=null,rem={},sendT=0;const AV={},TS={},CFG=window.FIREBASE_CONFIG,tch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 if(tch)document.body.classList.add('tc');
@@ -263,31 +314,39 @@ function syncR(dt){const me=FB.uid;for(const k in AV)if(!rem[k]){scene.remove(AV
   const g=a.g,dx=r.x-g.position.x,dz=r.z-g.position.z,e=Math.min(1,dt*8),mv=Math.hypot(dx,dz)>.05;g.position.x+=dx*e;g.position.z+=dz*e;g.rotation.y+=Math.atan2(Math.sin(r.y+Math.PI-g.rotation.y),Math.cos(r.y+Math.PI-g.rotation.y))*e;
   g.visible=!r.h;a.amp+=((mv?1:0)-a.amp)*e;a.ph+=mv?dt*9:0;const sw=Math.sin(a.ph)*.9*a.amp;a.ra.rotation.x=sw;a.la.rotation.x=-sw;a.rl.rotation.x=-sw;a.ll.rotation.x=sw;
   if(r.s!==a.sk){a.sk=r.s;loadSkin(a)}}}
-function net(now,dt){if(!ON)return;syncR(dt);if(state==='play'&&now-sendT>100){sendT=now;FB.d.update(myRef,{x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+yaw.toFixed(2),h:P.hid?1:0})}}
+function net(now,dt){if(!ON)return;syncR(dt);tags();if(state==='play'&&now-sendT>100){sendT=now;FB.d.update(myRef,Object.assign({x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+yaw.toFixed(2),h:P.hid?1:0,d:0,v:MYV,ht:P.ht||0},isAuth()?{mb:mobPack()}:{}))}}
+const isAuth=()=>{if(!ON)return 1;const k=Object.keys(rem).sort();return !k.length||k[0]===FB.uid},gtm=()=>ON&&ON.t0?(Date.now()+OFF-ON.t0)/1000:P.t;
+function mobPack(){const a=[gi.alive?1:0,+gi.x.toFixed(1),+gi.z.toFixed(1)];smi.forEach(s=>a.push(s.on?1:0,+s.x.toFixed(1),+s.z.toFixed(1)));a.push(gsn);return a}
+const TG={},RV=new THREE.Vector3();
+function tags(){if(state!=='play'){for(const k in TG){TG[k].remove();delete TG[k]}return}const me=FB.uid;for(const k in TG)if(!rem[k]||k===me){TG[k].remove();delete TG[k]}
+ const sy=Math.sin(yaw),cy=Math.cos(yaw);cam.updateMatrixWorld();for(const k in rem){if(k===me)continue;const r=rem[k];let e=TG[k];if(!e){e=TG[k]=document.createElement('div');e.className='tag';$('tg').appendChild(e)}
+  const dx=r.x-P.x,dz=r.z-P.z,fw=-dx*sy-dz*cy,rg=dx*cy-dz*sy,a=Math.atan2(rg,fw);RV.set(r.x,1.9,r.z).project(cam);let px,py,ar='';
+  if(RV.z<1&&Math.abs(RV.x)<.92&&Math.abs(RV.y)<.9){px=(RV.x+1)/2;py=(1-RV.y)/2}else{const ux=Math.sin(a),uy=-Math.cos(a),m=Math.max(Math.abs(ux)/.44,Math.abs(uy)/.4);px=.5+ux/m;py=.5+uy/m;ar='↑↗→↘↓↙←↖'[Math.round(a/(Math.PI/4)+8)%8]+' '}
+  e.textContent=ar+(r.n||'?')+' '+Math.round(Math.hypot(dx,dz))+'m'+(r.d?' (脱落)':r.h?' (隠れ中)':'');e.style.left=px*100+'%';e.style.top=py*100+'%'}}
 // ---- Firebase lobby (public / private rooms)
-async function fbInit(){if(FB)return;if(!CFG)throw{message:'firebase-config.js が見つかりません'};const B='https://www.gstatic.com/firebasejs/10.12.2/',m=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-database.js')]),app=m[0].initializeApp(CFG),cr=await m[1].signInAnonymously(m[1].getAuth(app));FB={d:m[2],db:m[2].getDatabase(app),uid:cr.user.uid}}
+async function fbInit(){if(FB)return;if(!CFG)throw{message:/claude|anthropic/.test(location.hostname)?'Claudeのプレビュー上ではオンラインは使えません。GitHub Pagesに置いたURLで開いてください':window.CFGERR?'firebase-config.js が読み込めません（404）。index.html と同じ場所にアップロードしたか、ファイル名が firebase-config.js か確認してください':'firebase-config.js の中身が読めません。window.FIREBASE_CONFIG = { の行が残っているか確認してください'};const B='https://www.gstatic.com/firebasejs/10.12.2/',m=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-database.js')]),app=m[0].initializeApp(CFG),cr=await m[1].signInAnonymously(m[1].getAuth(app));FB={d:m[2],db:m[2].getDatabase(app),uid:cr.user.uid}}
 const PANEL=()=>'<h1>ONLINE</h1><div class="nc"><input id="nm" maxlength="14" placeholder="名前" value="'+esc(LS('bn'))+'"><br><input id="sk" maxlength="100" placeholder="スキン: Minecraftのユーザー名 または https画像URL" value="'+esc(LS('bs'))+'"><br><input id="rnm" maxlength="16" placeholder="ルーム名（作成時）"><br><button class="btn" onclick="mk(1)">公開ルームを作る</button><button class="btn" onclick="mk(0)">非公開ルームを作る</button><p>公開ルーム</p><div id="rl">…</div><br><input id="cd" maxlength="5" placeholder="招待コード" style="width:140px"><button class="btn" onclick="jn()">コードで参加</button><p id="er"></p><button class="btn" onclick="toTitle()">戻る</button></div>';
 async function openOnline(){ov('<h1>ONLINE</h1><p>接続中…</p>');try{await fbInit()}catch(e){ov('<h1>ONLINE</h1><p>オンラインに接続できません。<br>firebase-config.js を backrooms.html と同じ場所に置き、Firebase Hosting などのサーバー経由で開いてください。</p><p>'+esc(e&&(e.code||e.message))+'</p><p class="nc"><button class="btn" onclick="toTitle()">戻る</button></p>');return}
  ov(PANEL());offLb=FB.d.onValue(FB.d.ref(FB.db,'lobby'),q=>{const v=q.val()||{},h=Object.entries(v).map(r=>'<div class="rw"><span>'+esc(r[1].name)+' ['+esc(r[0])+']</span><button class="btn" data-r="'+esc(r[0])+'" onclick="jn(this.dataset.r)">参加</button></div>').join(''),e=$('rl');if(e)e.innerHTML=h||'（公開ルームはまだありません）'})}
 function who(){MY={n:($('nm').value||'PLAYER').trim().slice(0,14),s:($('sk').value||'Steve').trim().slice(0,100)};try{localStorage.setItem('bn',MY.n);localStorage.setItem('bs',MY.s)}catch(e){}}
-async function mk(pub){try{who();const d=FB.d,db=FB.db,id=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[R()*32|0]).join(''),seed=R()*1e9|0,o={name:($('rnm').value||MY.n+'の部屋').slice(0,16),pub:!!pub,host:FB.uid,seed,t:Date.now()},rr=d.ref(db,'rooms/'+id);
- await d.set(rr,o);d.onDisconnect(rr).remove();if(pub){const lr=d.ref(db,'lobby/'+id);await d.set(lr,o);d.onDisconnect(lr).remove()}goRoom(id,seed)}catch(e){$('er').textContent='失敗: '+(e.code||e.message)}}
-async function jn(id){try{who();id=String(id||$('cd').value).trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(id)){$('er').textContent='招待コードは5文字です';return}const q=await FB.d.get(FB.d.ref(FB.db,'rooms/'+id));if(!q.exists()){$('er').textContent='部屋が見つかりません';return}goRoom(id,q.val().seed)}catch(e){$('er').textContent='失敗: '+(e.code||e.message)}}
-function goRoom(id,seed){const d=FB.d;ON={id,seed};myRef=d.ref(FB.db,'players/'+id+'/'+FB.uid);d.set(myRef,{n:MY.n,s:MY.s,x:1.5*T,z:1.5*T,y:0,h:0});d.onDisconnect(myRef).remove();offP=d.onValue(d.ref(FB.db,'players/'+id),q=>{rem=q.val()||{}});if(offLb){offLb();offLb=null}start(seed);msg('ルーム '+id+'（招待コード）',9000)}
+async function mk(pub){try{who();const d=FB.d,db=FB.db,id=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[R()*32|0]).join(''),seed=R()*1e9|0,o={name:($('rnm').value||MY.n+'の部屋').slice(0,16),pub:!!pub,host:FB.uid,seed,t:d.serverTimestamp()},rr=d.ref(db,'rooms/'+id);
+ await d.set(rr,o);d.onDisconnect(rr).remove();if(pub){const lr=d.ref(db,'lobby/'+id);await d.set(lr,o);d.onDisconnect(lr).remove()}goRoom(id,seed,(await d.get(rr)).val().t)}catch(e){$('er').textContent='失敗: '+(e.code||e.message)}}
+async function jn(id){try{who();id=String(id||$('cd').value).trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(id)){$('er').textContent='招待コードは5文字です';return}const q=await FB.d.get(FB.d.ref(FB.db,'rooms/'+id));if(!q.exists()){$('er').textContent='部屋が見つかりません';return}goRoom(id,q.val().seed,q.val().t)}catch(e){$('er').textContent='失敗: '+(e.code||e.message)}}
+function goRoom(id,seed,t0){const d=FB.d;ON={id,seed,t0};d.onValue(d.ref(FB.db,'.info/serverTimeOffset'),q=>{OFF=q.val()||0});myRef=d.ref(FB.db,'players/'+id+'/'+FB.uid);d.set(myRef,{n:MY.n,s:MY.s,x:1.5*T,z:1.5*T,y:0,h:0});d.onDisconnect(myRef).remove();offP=d.onValue(d.ref(FB.db,'players/'+id),q=>{rem=q.val()||{}});if(offLb){offLb();offLb=null}start(seed);msg('ルーム '+id+'（招待コード）',9000)}
 function leaveRoom(){if(offLb){offLb();offLb=null}if(!ON)return;try{FB.d.remove(myRef)}catch(e){}offP&&offP();for(const k in AV){scene.remove(AV[k].g);delete AV[k]}ON=null;rem={}}
 function toTitle(){leaveRoom();reset();if(ac){mg.gain.cancelScheduledValues(ac.currentTime);mg.gain.value=.9}state='title';ov(TITLE)}
-function start(sd){sa();ac.resume();const fresh=state==='title'||state==='dead'||state==='win';if(fresh)reset(sd===undefined&&ON?ON.seed:sd);state='play';ov('');mg.gain.cancelScheduledValues(ac.currentTime);mg.gain.value=.9;U.dmg.value=0;try{const p=rn.domElement.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
+function start(sd){sa();ac.resume();const fresh=state==='title'||state==='dead'||state==='win';if(fresh)reset(sd===undefined&&ON?ON.seed:sd);state='play';ov('');mg.gain.cancelScheduledValues(ac.currentTime);mg.gain.value=.9;U.dmg.value=0;lockPtr()}
 $('ov').onclick=e=>{if(state==='title'||e.target.closest('.nc'))return;start()};
 $('ov').addEventListener('pointerdown',()=>{sa();ac.resume()});
 ov(TITLE);
 reset();let last=performance.now();
-function titleCam(dt){const t=pt;lf=.92+.08*Math.sin(t*37)*Math.sin(t*5.3);amb.intensity=.05+.45*lf;const k=.1+.9*lf;fxm.color.setRGB(k,k*.96,k*.8);nvL.intensity=0;U.nv.value=0;U.glt.value=.04+Math.max(0,Math.sin(t*2.3)*Math.sin(t*7.1)-.8)*3;$('sp').textContent='STANDBY';
+function titleCam(dt){const t=pt;lf=.92+.08*Math.sin(t*37)*Math.sin(t*5.3);nvOn=0;lightUp();U.nv.value=0;U.glt.value=.04+Math.max(0,Math.sin(t*2.3)*Math.sin(t*7.1)-.8)*3;$('sp').textContent='STANDBY';
  if(fr++%30===0)FX.sort((a,b)=>(a.x-cam.position.x)**2+(a.z-cam.position.z)**2-((b.x-cam.position.x)**2+(b.z-cam.position.z)**2));
- for(let i=0;i<4&&i<FX.length;i++){PL[i].position.set(FX[i].x,H-.5,FX[i].z);PL[i].intensity=1.6*lf}
+ 
  cam.position.set(1.5*T+Math.sin(t*.11)*.6,1.62+Math.sin(t*.8)*.02,1.5*T+Math.cos(t*.09)*.6);cam.rotation.set(-.02+Math.sin(t*.17)*.03,yaw+Math.sin(t*.1)*.7,Math.sin(t*.3)*.012)}
 
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;pt+=dt;
- if(state==='play')upd(dt);else if(state==='title')titleCam(dt);else if(state==='dead'){U.dmg.value=Math.min(1,U.dmg.value+dt*3);U.glt.value=1}
- document.body.classList.toggle('tt',state==='title');net(now,dt);U.t.value=pt;rn.setRenderTarget(rt);rn.render(scene,cam);rn.setRenderTarget(null);rn.render(ps,pc)}
+ if(state==='play')upd(dt);else if(state==='title')titleCam(dt);else if(state==='pause'){lf=1;lightUp()}else if(state==='dead'){U.dmg.value=Math.min(1,U.dmg.value+dt*3);U.glt.value=1}
+ fmD.map.offset.set((pt*.1)%1,0);document.body.classList.toggle('tt',state==='title');net(now,dt);U.t.value=pt;rn.setRenderTarget(rt);rn.render(scene,cam);rn.setRenderTarget(null);rn.render(ps,pc)}
 requestAnimationFrame(loop);
 </script></body></html>
