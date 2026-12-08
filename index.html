@@ -74,7 +74,7 @@ addEventListener('resize',rs);rs();
 // ---- procedural textures
 function tx(w,h,fn,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
 function nz(g,w,h,a){const d=g.getImageData(0,0,w,h),p=d.data;for(let i=0;i<p.length;i+=4){const v=(R()-.5)*a;p[i]+=v;p[i+1]+=v;p[i+2]+=v*.7}g.putImageData(d,0,0)}
-function blot(g,w,h,k,c,s){for(let i=0;i<k;i++){const x=R()*w,y=R()*h,r=s*(.4+R()),q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba('+c+',.3)');q.addColorStop(1,'rgba('+c+',0)');g.fillStyle=q;g.fillRect(x-r,y-r,2*r,2*r)}}
+function blot(g,w,h,k,c,s){for(let i=0;i<k;i++){const x=R()*w,y=R()*h,r=s*(.4+R());for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const X=x+a*w,Y=y+b*h,q=g.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,'rgba('+c+',.3)');q.addColorStop(1,'rgba('+c+',0)');g.fillStyle=q;g.fillRect(X-r,Y-r,2*r,2*r)}}}
 const wp=tx(256,256,(g,w,h)=>{g.fillStyle='#b8a43c';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){g.fillStyle='rgba(110,90,20,.28)';g.fillRect(x+14,0,5,h);g.strokeStyle='rgba(95,75,10,.4)';g.lineWidth=2;for(let y=0;y<h;y+=18){g.beginPath();g.moveTo(x+4,y);g.lineTo(x+16,y+9);g.lineTo(x+28,y);g.stroke()}}
 blot(g,w,h,14,'70,50,10',50);const q=g.createLinearGradient(0,h*.6,0,h);q.addColorStop(0,'rgba(50,35,5,0)');q.addColorStop(1,'rgba(50,35,5,.5)');g.fillStyle=q;g.fillRect(0,0,w,h);nz(g,w,h,26)},1,1);
 const cp=tx(256,256,(g,w,h)=>{g.fillStyle='#73642a';g.fillRect(0,0,w,h);blot(g,w,h,22,'35,25,5',45);nz(g,w,h,48)},2,2);
@@ -124,7 +124,7 @@ function chunk(cx,cz){const k=cx*100003+cz;let c=CH.get(k);if(c)return c;
   case 15:c.ld=70;break;
   default:if(r()<.5){const i=2+r()*8|0,j=2+r()*8|0;F(i,j,i+4,j+4,0);S(i+2,j+2,4)}}
  for(let j=1;j<15;j++)for(let i=1;i<15;i++)if(g[j*16+i]===1&&g[j*16+i+1]!==1&&g[j*16+i-1]!==1&&g[(j+1)*16+i]!==1&&g[(j-1)*16+i]!==1)g[j*16+i]=4;
- c.s=[c.fl===1?1:0,c.fl===2?1:0,c.fl===3?1:0,c.wp===1?1:0,c.wp===2?1:0,c.ld/100];CH.set(k,c);return c}
+ c.s=[c.fl===1?1:0,c.fl===2?1:0,c.fl===3?1:0,c.wp===1?1:0,c.wp===2?1:0,c.ld/100,c.H];CH.set(k,c);return c}
 const ti=x=>Math.floor(x/T),tv=(i,j)=>chunk(i>>4,j>>4).g[(j&15)*16+(i&15)],W=(x,z)=>{const i=ti(x),j=ti(z),v=tv(i,j);return v===1||(v===4&&Math.abs(x-(i+.5)*T)<.3&&Math.abs(z-(j+.5)*T)<.3)},blk=(x,z)=>{if(W(x-.38,z-.38)||W(x+.38,z-.38)||W(x-.38,z+.38)||W(x+.38,z+.38))return true;const i=ti(x),j=ti(z);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(tv(i+a,j+b)===4&&Math.abs(x-(i+a+.5)*T)<.65&&Math.abs(z-(j+b+.5)*T)<.65)return true;return false};
 const floorOK=(x,z)=>{const i=ti(x),j=ti(z),v=tv(i,j);return v===3?false:v!==2||Math.abs(z-((j>>4)*16+7.5)*T)<.55};
 function bfs(i,j){const d=new Int16Array(WN*WN).fill(-1),ox=i-40,oz=j-40,q=[40+40*WN];d[q[0]]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%WN,z=c/WN|0;for(const a of D4){const X=x+a[0],Z=z+a[1];if(X>=0&&Z>=0&&X<WN&&Z<WN&&d[X+Z*WN]<0&&tv(ox+X,oz+Z)===0){d[X+Z*WN]=d[c]+1;q.push(X+Z*WN)}}}return{d,ox,oz}}
@@ -136,25 +136,31 @@ const sxg=new THREE.BoxGeometry(T,H,.25),szg=new THREE.BoxGeometry(.25,H,T),sxd=
 [sxd,szd].forEach(g=>{const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setY(i,u.getY(i)*11)});
 const fmS=new THREE.MeshStandardMaterial({map:cp,roughness:1});cm.side=THREE.DoubleSide;
 const lkm=new THREE.MeshStandardMaterial({color:0x56655a,roughness:.5,metalness:.5}),brm=new THREE.MeshStandardMaterial({color:0x5e4f26,roughness:1});
-function fld(x,z){const u=x/48-.5,v=z/48-.5,a=Math.floor(u),b=Math.floor(v);let fx=u-a,fz=v-b;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);const A=chunk(a,b).s,B=chunk(a+1,b).s,C=chunk(a,b+1).s,D=chunk(a+1,b+1).s,o=[];for(let i=0;i<6;i++)o.push((A[i]*(1-fx)+B[i]*fx)*(1-fz)+(C[i]*(1-fx)+D[i]*fx)*fz);return o}
-const CL=new THREE.Color();
-function mesh(cx,cz){const c=chunk(cx,cz),g=new THREE.Group(),m=new THREE.Matrix4(),A=[[],[],[],[],[]],WA=[[],[],[],[]],SF=[],SC=[],PI=[],fx=[],lk=[],r=rng(hs(cx,cz,9)),Hc=c.H;
+function fld(x,z){const u=x/48-.5,v=z/48-.5,a=Math.floor(u),b=Math.floor(v);let fx=u-a,fz=v-b;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);const A=chunk(a,b).s,B=chunk(a+1,b).s,C=chunk(a,b+1).s,D=chunk(a+1,b+1).s,o=[];for(let i=0;i<7;i++)o.push((A[i]*(1-fx)+B[i]*fx)*(1-fz)+(C[i]*(1-fx)+D[i]*fx)*fz);return o}
+const CL=new THREE.Color(),cmV=new THREE.MeshStandardMaterial({map:ct,roughness:1,vertexColors:true,side:THREE.DoubleSide});
+function Hf(x,z){const u=x/48-.5,v=z/48-.5,a=Math.floor(u),b=Math.floor(v);let fx=u-a,fz=v-b;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);const h=(i,j)=>chunk(i,j).H;return(h(a,b)*(1-fx)+h(a+1,b)*fx)*(1-fz)+(h(a,b+1)*(1-fx)+h(a+1,b+1)*fx)*fz}
+function ceilMesh(a){if(!a.length)return null;const n=a.length,pos=new Float32Array(n*18),col=new Float32Array(n*18),uv=new Float32Array(n*12);let o=0,u=0;
+ a.forEach(p=>{const x0=p[0]-1.5,x1=p[0]+1.5,z0=p[1]-1.5,z1=p[1]+1.5,h00=Hf(x0,z0),h10=Hf(x1,z0),h01=Hf(x0,z1),h11=Hf(x1,z1),
+  V=[[x0,h00,z0,0,0],[x1,h10,z0,1,0],[x0,h01,z1,0,1],[x1,h10,z0,1,0],[x1,h11,z1,1,1],[x0,h01,z1,0,1]];
+  V.forEach(q=>{pos[o]=q[0];pos[o+1]=q[1];pos[o+2]=q[2];col[o]=p[2];col[o+1]=p[3];col[o+2]=p[4];o+=3;uv[u++]=q[3];uv[u++]=q[4]})});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();return new THREE.Mesh(g,cmV)}
+function mesh(cx,cz){const c=chunk(cx,cz),g=new THREE.Group(),m=new THREE.Matrix4(),A=[[],[],[],[],[]],WA=[[],[],[],[]],SF=[],SC=[],PI=[],fx=[],lk=[],r=rng(hs(cx,cz,9));
  for(let lj=0;lj<16;lj++)for(let li=0;li<16;li++){const v=c.g[lj*16+li],i=cx*16+li,j=cz*16+lj,x=(i+.5)*T,z=(j+.5)*T,f=fld(x,z),
    wc=[1+f[4]*.28,1-f[3]*.7+f[4]*.41,1-f[3]*.75+f[4]*2.67],cc=[1+f[4]*.1,1-f[3]*.45+f[4]*.1,1-f[3]*.5+f[4]*.1],fc=[1,1-f[3]*.3,1-f[3]*.35];
-  if(v===1){const nb=D4.map(d=>tv(i+d[0],j+d[1])),wi=hs(i,j,11)%100<14,wx=nb[0]!==1&&nb[1]!==1,wz=nb[2]!==1&&nb[3]!==1;
-   D4.forEach((d,q)=>{const n=nb[q];if(n===1)return;const dp=(n===2||n===3)?2:0,win=wi&&(q<2?wx:wz),px=x+d[0]*T/2,pz=z+d[1]*T/2;
-    if(q<2){if(win)WA[dp+1].push([px,pz+.925,...wc,1,.383],[px,pz-.925,...wc,1,.383]);else WA[dp+1].push([px,pz,...wc,1,1])}
-    else{if(win)WA[dp].push([px+.925,pz,...wc,.383,1],[px-.925,pz,...wc,.383,1]);else WA[dp].push([px,pz,...wc,1,1])}});
-   if(wi&&wx){WA[0].push([x,z+.475,...wc,1,1],[x,z-.475,...wc,1,1]);SF.push([x,z,1,1,1,1,.233]);SC.push([x,z,1,1,1,1,.233])}
-   if(wi&&wz){WA[1].push([x+.475,z,...wc,1,1],[x-.475,z,...wc,1,1]);SF.push([x,z,1,1,1,.233,1]);SC.push([x,z,1,1,1,.233,1])}}
-  else{A[3].push([x,z,...cc]);if(v===4)PI.push([x,z,...wc]);if(v===0||v===4)A[2].push([x,z,...fc,f[0],f[1],f[2]]);if(v===0&&(li&lj&1)&&hs(i,j,7)%100<f[5]*100){fx.push({x,z,y:Hc-.5,r:f[3]});A[4].push([x,z,1,1-f[3]*.8,1-f[3]*.84])}}}
+  if(v===1){const nb=D4.map(d=>tv(i+d[0],j+d[1])),wi=hs(i,j,11)%100<14,wx=nb[0]!==1&&nb[1]!==1,wz=nb[2]!==1&&nb[3]!==1,hm=Math.max(Hf(x-1.5,z-1.5),Hf(x+1.5,z-1.5),Hf(x-1.5,z+1.5),Hf(x+1.5,z+1.5))+.02;
+   D4.forEach((d,q)=>{const n=nb[q];if(n===1)return;const dp=(n===2||n===3)?2:0,win=wi&&(q<2?wx:wz),px=x+d[0]*(T/2-.125),pz=z+d[1]*(T/2-.125);
+    if(q<2){if(win)WA[dp+1].push([px,pz+.875,...wc,1,.4167,hm],[px,pz-.875,...wc,1,.4167,hm]);else WA[dp+1].push([px,pz,...wc,1,1,hm])}
+    else{if(win)WA[dp].push([px+.875,pz,...wc,.4167,1,hm],[px-.875,pz,...wc,.4167,1,hm]);else WA[dp].push([px,pz,...wc,1,1,hm])}});
+   if(wi&&wx){WA[0].push([x,z+.375,...wc,1,1,hm],[x,z-.375,...wc,1,1,hm]);SF.push([x,z,1,1,1,1,.1667,hm]);SC.push([x,z,1,1,1,1,.1667,hm])}
+   if(wi&&wz){WA[1].push([x+.375,z,...wc,1,1,hm],[x-.375,z,...wc,1,1,hm]);SF.push([x,z,1,1,1,.1667,1,hm]);SC.push([x,z,1,1,1,.1667,1,hm])}}
+  else{A[3].push([x,z,...cc]);if(v===4)PI.push([x,z,...wc,1,1,Hf(x,z)+.05]);if(v===0||v===4)A[2].push([x,z,...fc,f[0],f[1],f[2]]);if(v===0&&(li&lj&1)&&hs(i,j,7)%100<f[5]*100){const hy=Hf(x,z);fx.push({x,z,y:hy-.5,r:f[3]});A[4].push([x,z,1,1-f[3]*.8,1-f[3]*.84,hy-.02])}}}
  const add=(ge,ma,a,y,fl)=>{if(!a.length)return;if(fl){ge=ge.clone();const w=new Float32Array(a.length*3);a.forEach((p,k)=>{w[3*k]=p[5];w[3*k+1]=p[6];w[3*k+2]=p[7]});ge.setAttribute('aW',new THREE.InstancedBufferAttribute(w,3))}
-  const im=new THREE.InstancedMesh(ge,ma,a.length);a.forEach((p,k)=>{m.setPosition(p[0],y,p[1]);im.setMatrixAt(k,m);im.setColorAt(k,CL.setRGB(p[2],p[3],p[4]))});g.add(im)},
-  addW=(ge,a,sy,y,ma)=>{if(!a.length)return;const im=new THREE.InstancedMesh(ge,ma||wm,a.length);a.forEach((p,k)=>{m.makeScale(p[5],sy,p[6]);m.setPosition(p[0],y,p[1]);im.setMatrixAt(k,m);im.setColorAt(k,CL.setRGB(p[2],p[3],p[4]))});g.add(im)};
- addW(sxg,WA[0],Hc/H,Hc/2);addW(szg,WA[1],Hc/H,Hc/2);addW(sxd,WA[2],1,Hc-16.5);addW(szd,WA[3],1,Hc-16.5);addW(fgg,SF,1,.02,fmS);addW(cgg,SC,1,Hc-.02,cm);m.makeScale(1,Hc/H,1);add(pig,wm,PI,Hc/2);m.identity();
- if(c.kd===3)add(colg,fm,A[2],-16.5,1);else add(fgg,fm,A[2],0,1);add(cgg,cm,A[3],Hc);add(lgg,fxm,A[4],Hc-.02);
+  const im=new THREE.InstancedMesh(ge,ma,a.length);a.forEach((p,k)=>{m.setPosition(p[0],typeof y==='function'?y(p):y,p[1]);im.setMatrixAt(k,m);im.setColorAt(k,CL.setRGB(p[2],p[3],p[4]))});g.add(im)},
+  addW=(ge,a,md,ma)=>{if(!a.length)return;const im=new THREE.InstancedMesh(ge,ma||wm,a.length);a.forEach((p,k)=>{const h=p[7];if(md===1){m.makeScale(p[5],1,p[6]);m.setPosition(p[0],h-16.5,p[1])}else if(md===2){m.makeScale(p[5],1,p[6]);m.setPosition(p[0],0,p[1])}else if(md===3){m.makeScale(p[5],1,p[6]);m.setPosition(p[0],h,p[1])}else{m.makeScale(p[5],h/H,p[6]);m.setPosition(p[0],h/2,p[1])}im.setMatrixAt(k,m);im.setColorAt(k,CL.setRGB(p[2],p[3],p[4]))});g.add(im)};
+ addW(sxg,WA[0],0);addW(szg,WA[1],0);addW(sxd,WA[2],1);addW(szd,WA[3],1);addW(pig,PI,0);addW(fgg,SF,2,fmS);addW(cgg,SC,3,cm);m.identity();
+ if(c.kd===3)add(colg,fm,A[2],-16.5,1);else add(fgg,fm,A[2],0,1);{const cm2=ceilMesh(A[3]);if(cm2)g.add(cm2)}add(lgg,fxm,A[4],p=>p[5]);
  const nL=c.kd===15?16:2;for(let k=0;k<nL;k++)if(r()<(nL>2?.9:.6))for(let t=0;t<20;t++){const li=1+r()*14|0,lj=1+r()*14|0,i=cx*16+li,j=cz*16+lj;if(c.g[lj*16+li]!==0)continue;const s=D4.find(d=>tv(i+d[0],j+d[1])===1);if(!s)continue;
-  const x=(i+.5)*T,z=(j+.5)*T,o=T/2-.4,l=new THREE.Mesh(lkg,lkm),sc=Math.min(1,(Hc-.05)/2.1);l.scale.y=sc;l.position.set(x+s[0]*o,1.05*sc,z+s[1]*o);l.rotation.y=Math.atan2(-s[0],-s[1]);g.add(l);lk.push({x:l.position.x,z:l.position.z,fx:x,fz:z,ya:Math.atan2(s[0],s[1])});break}
+  const x=(i+.5)*T,z=(j+.5)*T,o=T/2-.4,l=new THREE.Mesh(lkg,lkm),sc=Math.min(1,(Hf(x,z)-.05)/2.1);l.scale.y=sc;l.position.set(x+s[0]*o,1.05*sc,z+s[1]*o);l.rotation.y=Math.atan2(-s[0],-s[1]);g.add(l);lk.push({x:l.position.x,z:l.position.z,fx:x,fz:z,ya:Math.atan2(s[0],s[1])});break}
  if(c.br){const b=new THREE.Mesh(brg,brm);b.position.set((cx*16+7.5)*T,-.06,(cz*16+7.5)*T);g.add(b)}
  if(c.room){const bx=(cx*16+8.5)*T,bz=(cz*16+8.5)*T,tb=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,.9),brm),ch=new THREE.Mesh(new THREE.BoxGeometry(.5,.9,.5),brm),bl=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),fxm);tb.position.set(bx,.4,bz);ch.position.set(bx+1.3,.45,bz+.2);bl.position.set(bx,2.3,bz);g.add(tb,ch,bl);fx.push({x:bx,z:bz,y:2.3,r:0})}
  g.userData={fx,lk};scene.add(g);return g}
@@ -260,7 +266,7 @@ function upd(dt){
  if(P.st<=0)P.tired=1;if(P.st>15)P.tired=0;const snk=!!(keys.KeyC||keys.ControlLeft||P.sn);P.snk=snk?1:0;P.cr+=((snk?1:0)-P.cr)*Math.min(1,dt*10);P.sprint=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(tj.x,tj.y)>.92)&&mv&&!P.tired&&!snk?1:0;P.st=Math.max(0,Math.min(100,P.st+(P.sprint?-14:24)*dt));
  const cc=chunk(Math.floor(P.x/48),Math.floor(P.z/48));if(cc.kd!==LASTK){LASTK=cc.kd;}const sp=(P.sprint?5.4:2.9)*(cc.fl===3?.65:1)*(snk?.5:1);
  if(mv&&!P.hid){const wx=(-sy*f+cy*sd)/mv,wz=(-cy*f-sy*sd)/mv,nx=P.x+wx*sp*dt,nz=P.z+wz*sp*dt;if(!blk(nx,P.z))P.x=nx;if(!blk(P.x,nz))P.z=nz;P.bob+=sp*dt*1.9;P.step+=sp*dt;if(P.step>1.9){P.step=0;if(!snk)stp()}}
- if(P.jy>0||P.jv>0){P.jv-=18*dt;P.jy+=P.jv*dt;if(P.jy<=0){P.jy=0;P.jv=0;if(ac)stp()}}const hm=cc.H-1.74;if(P.jy>hm){P.jy=Math.max(0,hm);P.jv=Math.min(P.jv,0)}
+ if(P.jy>0||P.jv>0){P.jv-=18*dt;P.jy+=P.jv*dt;if(P.jy<=0){P.jy=0;P.jv=0;if(ac)stp()}}const hm=Hf(P.x,P.z)-1.74;if(P.jy>hm){P.jy=Math.max(0,hm);P.jv=Math.min(P.jv,0)}
  const onB=tv(ti(P.x),ti(P.z))===2;P.br=onB&&P.sprint?P.br+dt:0;if(P.br>.15&&P.br<.2)msg('橋が軋んでいる…走るな。',2500);
  if(!P.hid&&((!floorOK(P.x,P.z)&&P.jy<=.05)||P.br>.7||P.fall>.3)){P.fall+=dt;P.vy+=14*dt;P.y-=P.vy*dt;P.sc=1;if(P.y<-25)die(1)}else{P.fall=0;P.vy=0;P.y*=.7;P.sc=0}
  // blackout / flicker
