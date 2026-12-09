@@ -119,14 +119,14 @@ function chunk(cx,cz){const k=cx*100003+cz;let c=CH.get(k);if(c)return c;
   case 10:F(2,2,14,14,0);c.fl=2;break;
   case 11:c.lt=1;c.ld=0;break;
   case 12:c.wp=2;c.lt=2;c.ld=100;break;
-  case 13:F(2,2,14,14,0);F(4,4,12,12,5);break;
+  case 13:F(2,2,14,14,0);F(4,4,12,12,5);c.pr=[(cx*16+4)*T,(cx*16+13)*T,(cz*16+4)*T,(cz*16+13)*T];break;
   case 14:F(1,1,15,15,1);F(1,1,15,1,0);F(1,15,15,15,0);F(1,1,1,15,0);F(15,1,15,15,0);F(5,5,11,11,0);F(8,2,8,4,0);c.room=1;c.ld=50;break;
   case 15:c.ld=70;break;
   default:if(r()<.5){const i=2+r()*8|0,j=2+r()*8|0;F(i,j,i+4,j+4,0);S(i+2,j+2,4)}}
  for(let j=1;j<15;j++)for(let i=1;i<15;i++)if(g[j*16+i]===1&&g[j*16+i+1]!==1&&g[j*16+i-1]!==1&&g[(j+1)*16+i]!==1&&g[(j-1)*16+i]!==1)g[j*16+i]=4;
  c.s=[c.fl===1?1:0,c.fl===2?1:0,c.fl===3?1:0,c.wp===1?1:0,c.wp===2?1:0,c.ld/100,c.H];CH.set(k,c);return c}
 const ti=x=>Math.floor(x/T),tv=(i,j)=>chunk(i>>4,j>>4).g[(j&15)*16+(i&15)],W=(x,z)=>{const i=ti(x),j=ti(z),v=tv(i,j);return v===1||(v===4&&Math.abs(x-(i+.5)*T)<.3&&Math.abs(z-(j+.5)*T)<.3)},blk=(x,z)=>{if(W(x-.38,z-.38)||W(x+.38,z-.38)||W(x-.38,z+.38)||W(x+.38,z+.38))return true;const i=ti(x),j=ti(z);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(tv(i+a,j+b)===4&&Math.abs(x-(i+a+.5)*T)<.65&&Math.abs(z-(j+b+.5)*T)<.65)return true;return false};
-const FH=(x,z)=>tv(ti(x),ti(z))===5?-.5:0;
+const FH=(x,z)=>{const c=chunk(Math.floor(x/48),Math.floor(z/48));if(!c.pr)return 0;const p=c.pr,e=Math.min(x-p[0],p[1]-x,z-p[2],p[3]-z);return e<=0?0:-.5*Math.min(1,e/3)};
 const floorOK=(x,z)=>{const i=ti(x),j=ti(z),v=tv(i,j);return v===3?false:v!==2||Math.abs(z-((j>>4)*16+7.5)*T)<.55};
 function bfs(i,j){const d=new Int16Array(WN*WN).fill(-1),ox=i-40,oz=j-40,q=[40+40*WN];d[q[0]]=0;for(let h=0;h<q.length;h++){const c=q[h],x=c%WN,z=c/WN|0;for(const a of D4){const X=x+a[0],Z=z+a[1];if(X>=0&&Z>=0&&X<WN&&Z<WN&&d[X+Z*WN]<0&&tv(ox+X,oz+Z)===0){d[X+Z*WN]=d[c]+1;q.push(X+Z*WN)}}}return{d,ox,oz}}
 function los(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),k=Math.ceil(d/.6);for(let i=1;i<k;i++){const t=i/k;if(W(ax+(bx-ax)*t,az+(bz-az)*t))return 0}return 1}
@@ -146,6 +146,12 @@ const poolMat=new THREE.MeshStandardMaterial({map:poolTex,roughness:.3,metalness
  wtM2=new THREE.MeshStandardMaterial({color:0x66b8d0,transparent:true,opacity:.22,depthWrite:false,roughness:.05,metalness:.3,normalMap:WN2,normalScale:new THREE.Vector2(.5,.5)}),
  cauM=new THREE.MeshBasicMaterial({map:CAU,blending:THREE.AdditiveBlending,transparent:true,opacity:.28,depthWrite:false,color:0x9fdcff}),
  crbz=new THREE.PlaneGeometry(T,.5),crbx=new THREE.PlaneGeometry(T,.5).rotateY(Math.PI/2);
+const RP=[];for(let i=0;i<10;i++)RP.push(new THREE.Vector4(0,0,-99,0));let rpi=0,RT=0;
+const RU={uTm:{value:0},uR:{value:RP}};
+function ripple(x,z,a){RP[rpi].set(x,z,RU.uTm.value,a);rpi=(rpi+1)%10}
+const wtPatch=k=>sh=>{sh.uniforms.uTm=RU.uTm;sh.uniforms.uR=RU.uR;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;uniform float uTm;uniform vec4 uR[10];').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nvec2 rg=vec2(0.);for(int i=0;i<10;i++){float ag=uTm-uR[i].z;if(ag>0.&&ag<3.5){vec2 dv=vWP.xz-uR[i].xy;float ds=length(dv),rr=ag*1.5,w=exp(-pow((ds-rr)*2.6,2.)),sl=sin((ds-rr)*11.)*w*uR[i].w*exp(-ag*1.1);rg+=dv/(ds+.001)*sl;}}normal=normalize(normal+(viewMatrix*vec4(-rg.x*'+k+',0.,-rg.y*'+k+',0.)).xyz);')};
+wtM1.onBeforeCompile=wtPatch('.7');wtM2.onBeforeCompile=wtPatch('.35');wtM2.customProgramCacheKey=()=>'w2';
 const lkm=new THREE.MeshStandardMaterial({color:0x56655a,roughness:.5,metalness:.5}),brm=new THREE.MeshStandardMaterial({color:0x5e4f26,roughness:1});
 function fld(x,z){const u=x/48-.5,v=z/48-.5,a=Math.floor(u),b=Math.floor(v);let fx=u-a,fz=v-b;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);const A=chunk(a,b).s,B=chunk(a+1,b).s,C=chunk(a,b+1).s,D=chunk(a+1,b+1).s,o=[];for(let i=0;i<7;i++)o.push((A[i]*(1-fx)+B[i]*fx)*(1-fz)+(C[i]*(1-fx)+D[i]*fx)*fz);return o}
 const CL=new THREE.Color(),cmV=new THREE.MeshStandardMaterial({map:ct,roughness:1,vertexColors:true,side:THREE.DoubleSide});
@@ -155,7 +161,13 @@ function ceilMesh(a){if(!a.length)return null;const n=a.length,pos=new Float32Ar
   V=[[x0,h00,z0,0,0],[x1,h10,z0,1,0],[x0,h01,z1,0,1],[x1,h10,z0,1,0],[x1,h11,z1,1,1],[x0,h01,z1,0,1]];
   V.forEach(q=>{pos[o]=q[0];pos[o+1]=q[1];pos[o+2]=q[2];col[o]=p[2];col[o+1]=p[3];col[o+2]=p[4];o+=3;uv[u++]=q[3];uv[u++]=q[4]})});
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();return new THREE.Mesh(g,cmV)}
-function mesh(cx,cz){const c=chunk(cx,cz),g=new THREE.Group(),m=new THREE.Matrix4(),A=[[],[],[],[],[]],WA=[[],[],[],[]],SF=[],SC=[],PI=[],AB=[],CX=[],CZ=[],fx=[],lk=[],r=rng(hs(cx,cz,9));
+const slopeMat=new THREE.MeshStandardMaterial({map:wp,roughness:1,side:THREE.DoubleSide});
+function slopeMesh(a){if(!a.length)return null;const n=a.length,pos=new Float32Array(n*18),uv=new Float32Array(n*12);let o=0,u=0;
+ a.forEach(p=>{const x0=p[0]-1.5,x1=p[0]+1.5,z0=p[1]-1.5,z1=p[1]+1.5,h00=FH(x0,z0),h10=FH(x1,z0),h01=FH(x0,z1),h11=FH(x1,z1),
+  V=[[x0,h00,z0,0,0],[x0,h01,z1,0,1],[x1,h10,z0,1,0],[x1,h10,z0,1,0],[x0,h01,z1,0,1],[x1,h11,z1,1,1]];
+  V.forEach(q=>{pos[o++]=q[0];pos[o++]=q[1];pos[o++]=q[2];uv[u++]=q[3];uv[u++]=q[4]})});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.computeVertexNormals();return new THREE.Mesh(g,slopeMat)}
+function mesh(cx,cz){const c=chunk(cx,cz),g=new THREE.Group(),m=new THREE.Matrix4(),A=[[],[],[],[],[]],WA=[[],[],[],[]],SF=[],SC=[],PI=[],AB=[],AW=[],SL=[],fx=[],lk=[],r=rng(hs(cx,cz,9));
  for(let lj=0;lj<16;lj++)for(let li=0;li<16;li++){const v=c.g[lj*16+li],i=cx*16+li,j=cz*16+lj,x=(i+.5)*T,z=(j+.5)*T,f=fld(x,z),
    wc=[1+f[4]*.28,1-f[3]*.7+f[4]*.41,1-f[3]*.75+f[4]*2.67],cc=[1+f[4]*.1,1-f[3]*.45+f[4]*.1,1-f[3]*.5+f[4]*.1],fc=[1,1-f[3]*.3,1-f[3]*.35];
   if(v===1){const nb=D4.map(d=>tv(i+d[0],j+d[1])),wi=hs(i,j,11)%100<14,wx=nb[0]!==1&&nb[1]!==1,wz=nb[2]!==1&&nb[3]!==1,hm=Math.max(Hf(x-1.5,z-1.5),Hf(x+1.5,z-1.5),Hf(x-1.5,z+1.5),Hf(x+1.5,z+1.5))+.02;
@@ -164,12 +176,12 @@ function mesh(cx,cz){const c=chunk(cx,cz),g=new THREE.Group(),m=new THREE.Matrix
     else{if(win)WA[dp].push([px+.875,pz,...wc,.4167,1,hm],[px-.875,pz,...wc,.4167,1,hm]);else WA[dp].push([px,pz,...wc,1,1,hm])}});
    if(wi&&wx){WA[0].push([x,z+.375,...wc,1,1,hm],[x,z-.375,...wc,1,1,hm]);SF.push([x,z,1,1,1,1,.1667,hm]);SC.push([x,z,1,1,1,1,.1667,hm])}
    if(wi&&wz){WA[1].push([x+.375,z,...wc,1,1,hm],[x-.375,z,...wc,1,1,hm]);SF.push([x,z,1,1,1,.1667,1,hm]);SC.push([x,z,1,1,1,.1667,1,hm])}}
-  else{A[3].push([x,z,...cc]);if(v===5){AB.push([x,z,1,1,1]);D4.forEach(d=>{const n=tv(i+d[0],j+d[1]);if(n!==5&&n!==1)(d[0]?CX:CZ).push([x+d[0]*T/2,z+d[1]*T/2,1,1,1])})}if(v===4)PI.push([x,z,...wc,1,1,Hf(x,z)+.05]);if(v===0||v===4)A[2].push([x,z,...fc,f[0],f[1],f[2]]);if((v===0||v===5)&&(li&lj&1)&&hs(i,j,7)%100<f[5]*100){const hy=Hf(x,z);fx.push({x,z,y:hy-.5,r:f[3]});A[4].push([x,z,1,1-f[3]*.8,1-f[3]*.84,hy-.02])}}}
+  else{A[3].push([x,z,...cc]);if(v===5){const hh=[FH(x-1.5,z-1.5),FH(x+1.5,z-1.5),FH(x-1.5,z+1.5),FH(x+1.5,z+1.5)];if(Math.max(...hh)<-.499)AB.push([x,z,1,1,1]);else SL.push([x,z]);AW.push([x,z,1,1,1])}if(v===4)PI.push([x,z,...wc,1,1,Hf(x,z)+.05]);if(v===0||v===4)A[2].push([x,z,...fc,f[0],f[1],f[2]]);if((v===0||v===5)&&(li&lj&1)&&hs(i,j,7)%100<f[5]*100){const hy=Hf(x,z);fx.push({x,z,y:hy-.5,r:f[3]});A[4].push([x,z,1,1-f[3]*.8,1-f[3]*.84,hy-.02])}}}
  const add=(ge,ma,a,y,fl)=>{if(!a.length)return;if(fl){ge=ge.clone();const w=new Float32Array(a.length*3);a.forEach((p,k)=>{w[3*k]=p[5];w[3*k+1]=p[6];w[3*k+2]=p[7]});ge.setAttribute('aW',new THREE.InstancedBufferAttribute(w,3))}
   const im=new THREE.InstancedMesh(ge,ma,a.length);a.forEach((p,k)=>{m.setPosition(p[0],typeof y==='function'?y(p):y,p[1]);im.setMatrixAt(k,m);im.setColorAt(k,CL.setRGB(p[2],p[3],p[4]))});g.add(im)},
   addW=(ge,a,md,ma)=>{if(!a.length)return;const im=new THREE.InstancedMesh(ge,ma||wm,a.length);a.forEach((p,k)=>{const h=p[7];if(md===1){m.makeScale(p[5],1,p[6]);m.setPosition(p[0],h-16.5,p[1])}else if(md===2){m.makeScale(p[5],1,p[6]);m.setPosition(p[0],0,p[1])}else if(md===3){m.makeScale(p[5],1,p[6]);m.setPosition(p[0],h,p[1])}else{m.makeScale(p[5],h/H,p[6]);m.setPosition(p[0],h/2,p[1])}im.setMatrixAt(k,m);im.setColorAt(k,CL.setRGB(p[2],p[3],p[4]))});g.add(im)};
  addW(sxg,WA[0],0);addW(szg,WA[1],0);addW(sxd,WA[2],1);addW(szd,WA[3],1);addW(pig,PI,0);addW(fgg,SF,2,fmS);addW(cgg,SC,3,cm);m.identity();
- if(c.kd===3)add(colg,fm,A[2],-16.5,1);else add(fgg,fm,A[2],0,1);{const cm2=ceilMesh(A[3]);if(cm2)g.add(cm2)}add(lgg,fxm,A[4],p=>p[5]);if(AB.length){add(fgg,poolMat,AB,-.5);add(fgg,cauM,AB,-.49);add(fgg,wtM1,AB,-.15);add(fgg,wtM2,AB,-.148)}add(crbx,poolMat,CX,-.25);add(crbz,poolMat,CZ,-.25);
+ if(c.kd===3)add(colg,fm,A[2],-16.5,1);else add(fgg,fm,A[2],0,1);{const cm2=ceilMesh(A[3]);if(cm2)g.add(cm2)}add(lgg,fxm,A[4],p=>p[5]);if(AW.length){add(fgg,poolMat,AB,-.5);add(fgg,cauM,AW,-.49);add(fgg,wtM1,AW,-.15);add(fgg,wtM2,AW,-.148)}{const sm=slopeMesh(SL);if(sm)g.add(sm)}
  const nL=c.kd===15?16:2;for(let k=0;k<nL;k++)if(r()<(nL>2?.9:.6))for(let t=0;t<20;t++){const li=1+r()*14|0,lj=1+r()*14|0,i=cx*16+li,j=cz*16+lj;if(c.g[lj*16+li]!==0)continue;const s=D4.find(d=>tv(i+d[0],j+d[1])===1);if(!s)continue;
   const x=(i+.5)*T,z=(j+.5)*T,o=T/2-.4,l=new THREE.Mesh(lkg,lkm),sc=Math.min(1,(Hf(x,z)-.05)/2.1);l.scale.y=sc;l.position.set(x+s[0]*o,1.05*sc,z+s[1]*o);l.rotation.y=Math.atan2(-s[0],-s[1]);g.add(l);lk.push({x:l.position.x,z:l.position.z,fx:x,fz:z,ya:Math.atan2(s[0],s[1])});break}
  if(c.br){const b=new THREE.Mesh(brg,brm);b.position.set((cx*16+7.5)*T,-.06,(cz*16+7.5)*T);g.add(b)}
@@ -280,10 +292,10 @@ const tm=s=>{s|=0;return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStar
 function upd(dt){
  P.t+=dt;P.inv=Math.max(0,P.inv-dt);if(keys.ArrowLeft)yaw+=1.9*dt;if(keys.ArrowRight)yaw-=1.9*dt;if(keys.ArrowUp)pitch=Math.min(1.3,pitch+1.3*dt);if(keys.ArrowDown)pitch=Math.max(-1.3,pitch-1.3*dt);
  const sy=Math.sin(yaw),cy=Math.cos(yaw),jm=tj.x||tj.y,f=jm?-tj.y:(keys.KeyW?1:0)-(keys.KeyS?1:0),sd=jm?tj.x:(keys.KeyD?1:0)-(keys.KeyA?1:0),mv=Math.hypot(f,sd);
- if(P.st<=0)P.tired=1;if(P.st>15)P.tired=0;const snk=!!(keys.KeyC||keys.ControlLeft||P.sn);P.snk=snk?1:0;P.cr+=((snk?1:0)-P.cr)*Math.min(1,dt*10);P.sprint=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(tj.x,tj.y)>.92)&&mv&&!P.tired&&!snk?1:0;P.st=Math.max(0,Math.min(100,P.st+(P.sprint?-14:24)*dt));
+ if(P.st<=0)P.tired=1;if(P.st>15)P.tired=0;const snk=!!(keys.KeyC||P.sn);P.snk=snk?1:0;P.cr+=((snk?1:0)-P.cr)*Math.min(1,dt*10);P.sprint=(keys.ShiftLeft||keys.ShiftRight||Math.hypot(tj.x,tj.y)>.92)&&mv&&!P.tired&&!snk?1:0;P.st=Math.max(0,Math.min(100,P.st+(P.sprint?-14:24)*dt));
  const cc=chunk(Math.floor(P.x/48),Math.floor(P.z/48));if(cc.kd!==LASTK){LASTK=cc.kd;}const sp=(P.sprint?5.4:2.9)*(P.fy<-.2?.65:1)*(snk?.5:1);
  if(mv&&!P.hid){const wx=(-sy*f+cy*sd)/mv,wz=(-cy*f-sy*sd)/mv,nx=P.x+wx*sp*dt,nz=P.z+wz*sp*dt;if(!blk(nx,P.z))P.x=nx;if(!blk(P.x,nz))P.z=nz;P.bob+=sp*dt*1.9;P.step+=sp*dt;if(P.step>1.9){P.step=0;if(!snk){if(P.fy<-.2)splash();else stp()}}}
- P.fy+=(FH(P.x,P.z)-P.fy)*Math.min(1,dt*10);if(P.jy>0||P.jv>0){P.jv-=18*dt;P.jy+=P.jv*dt;if(P.jy<=0){P.jy=0;P.jv=0;if(ac)stp()}}const hm=Hf(P.x,P.z)-1.74;if(P.jy>hm){P.jy=Math.max(0,hm);P.jv=Math.min(P.jv,0)}
+ P.fy+=(FH(P.x,P.z)-P.fy)*Math.min(1,dt*10);if(P.fy<-.12&&mv>0&&!P.hid){RT-=dt;if(RT<=0){RT=P.sprint?.16:snk?.45:.28;ripple(P.x,P.z,P.sprint?1.1:snk?.4:.75)}}if(P.jy>0||P.jv>0){P.jv-=18*dt;P.jy+=P.jv*dt;if(P.jy<=0){P.jy=0;P.jv=0;if(P.fy<-.12)ripple(P.x,P.z,1.6);if(ac)stp()}}const hm=Hf(P.x,P.z)-1.74;if(P.jy>hm){P.jy=Math.max(0,hm);P.jv=Math.min(P.jv,0)}
  const onB=tv(ti(P.x),ti(P.z))===2;P.br=onB&&P.sprint?P.br+dt:0;if(P.br>.15&&P.br<.2)msg('橋が軋んでいる…走るな。',2500);
  if(!P.hid&&((!floorOK(P.x,P.z)&&P.jy<=.05)||P.br>.7||P.fall>.3)){P.fall+=dt;P.vy+=14*dt;P.y-=P.vy*dt;P.sc=1;if(P.y<-25)die(1)}else{P.fall=0;P.vy=0;P.y*=.7;P.sc=0}
  // blackout / flicker
@@ -348,6 +360,9 @@ function upd(dt){
  const c=11527+P.t|0;$('sp').textContent='SP '+tm(P.t);const ax=ex-P.x,az=ez-P.z,fw=-ax*sy-az*cy,rg=ax*cy-az*sy,ar='↑↗→↘↓↙←↖'[Math.round(Math.atan2(rg,fw)/(Math.PI/4)+8)%8];$('c').innerHTML='SEP 14 1993  '+String(c/3600|0).padStart(2,'0')+':'+tm(c%3600)+' AM'+(ON?'<br>ROOM '+ON.id:'')+'<br>EXIT '+ar+' '+Math.round(Math.hypot(ax,az))+'m';
  const q=Math.ceil(P.st/20);$('d').textContent='LIFE '+'♥'.repeat(P.lives+1)+'  RUN '+'▮'.repeat(q)+'▯'.repeat(5-q);$('nv').textContent=(nvOn?'NIGHT SHOT':'')+(ON?' ●'+Object.keys(rem).length+'人':'');const nl=!P.hid&&LK.some(l=>Math.hypot(l.x-P.x,l.z-P.z)<1.9);$('x').textContent=P.hid?'[E] 出る':nl?'[E] 隠れる':'＋';$('x').style.opacity=P.hid||nl?.9:.35;const hb2=$('hb');hb2.style.display=(tch&&(P.hid||nl))?'block':'none';hb2.textContent=P.hid?'出る':'隠れる'}
 // ---- input / loop
+addEventListener('keydown',e=>{if(state==='play'&&(e.ctrlKey||e.metaKey||e.altKey||e.code==='Tab'||/^F([1-9]|10|12)$/.test(e.code)))e.preventDefault()},true);
+addEventListener('beforeunload',e=>{if(state==='play'||state==='pause'){e.preventDefault();e.returnValue=''}});
+document.addEventListener('contextmenu',e=>{if(state==='play')e.preventDefault()});
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyN')nvOn=1-nvOn;if(e.code==='KeyE')tryHide();if(e.code==='Space')doJump();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('mousedown',()=>{drag=1;if(state==='play'&&!document.pointerLockElement)lockPtr()});addEventListener('mouseup',()=>drag=0);
 addEventListener('mousemove',e=>{if(state==='play'&&(document.pointerLockElement||drag)){yaw-=e.movementX*.0022;pitch=Math.max(-1.3,Math.min(1.3,pitch-e.movementY*.0022))}});
@@ -357,7 +372,7 @@ function lightUp(){const c=chunk(Math.floor(cam.position.x/48),Math.floor(cam.po
  amb.intensity=(.05+.55*lf)*SET.wall*DK+(nvOn?.18:0);const k=(.1+.9*lf)*SET.lamp;fxm.color.setRGB(k,k*.96,k*.8);fxR.color.setRGB(k,k*.2,k*.16);nvL.intensity=nvOn?1.1:0;
  for(let i=0;i<4&&i<FX.length;i++){const f=FX[i];PL[i].position.set(f.x,f.y,f.z);PL[i].color.setRGB(1,.914-.66*f.r,.69-.5*f.r);PL[i].intensity=.6*lf*SET.lamp}}
 function lockPtr(){if(tch)return;try{const p=rn.domElement.requestPointerLock();p&&p.catch&&p.catch(()=>msg('もう一度クリックすると視点操作が有効になります',3000))}catch(e){}}
-const PAUSE='<h1>PAUSE</h1><p id="st" style="opacity:.8"></p><p>クリックで再開</p><p class="nc"><button class="btn" onclick="openSet(1)">グラフィック設定</button><button class="btn" onclick="toTitle()">タイトルへ</button></p>';
+const PAUSE='<h1>PAUSE</h1><p id="st" style="opacity:.8"></p><p>クリックで再開</p><p class="nc"><button class="btn" onclick="openSet(1)">設定</button><button class="btn" onclick="toTitle()">タイトルへ</button></p>';
 const sl=(k,l,mn,mx)=>'<div class="rw2"><label>'+l+' <b id="v_'+k+'">'+SET[k].toFixed(2)+'</b></label><input type="range" min="'+mn+'" max="'+mx+'" step=".05" value="'+SET[k]+'" data-k="'+k+'" oninput="setS(this.dataset.k,this.value)"></div>';
 const SETUI=()=>'<h1 style="font-size:32px">設定</h1><div class="nc" style="width:min(460px,90vw);max-height:62vh;overflow:auto;padding:0 10px"><h3>明るさ・揺れ</h3>'+sl('wall','壁の反射（環境光）',.2,3)+sl('lamp','明かりの明るさ',.2,3)+sl('shake','画面の揺れ',0,2)+'<h3>音量</h3>'+sl('vol','マスター音量',0,1.5)+sl('vamb','環境音（ハム・うなり）',0,2)+'<h3>VHSフィルタ</h3>'+sl('fg','ノイズ',0,2)+sl('fs','走査線',0,2)+sl('fc','色ずれ',0,3)+sl('fd','画面の歪み',0,2)+sl('fv','周辺の暗さ',0,2)+'</div><p class="nc"><button class="btn" onclick="ov(BUGUI())">バグ報告</button><button class="btn" onclick="openAdm()">管理者</button><button class="btn" onclick="setD()">初期値</button><button class="btn" onclick="ov(SB?PAUSE:TITLE)">戻る</button></p>';
 function setS(k,v){SET[k]=+v;if(k==="vol"&&ac)mg.gain.value=.9*SET.vol;$('v_'+k).textContent=(+v).toFixed(2);try{localStorage.setItem('bset',JSON.stringify(SET))}catch(e){}}
@@ -380,7 +395,7 @@ async function loadRep(){const d=FB.d,q=await d.get(d.ref(FB.db,'reports')),v=q.
 async function delRep(u,k){try{await FB.d.remove(FB.d.ref(FB.db,'reports/'+u+'/'+k));await loadRep()}catch(e){}}
 async function admOut(){try{await FB.d.remove(FB.d.ref(FB.db,'admins/'+FB.uid))}catch(e){}ov(ADMUI(LOGIN))}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),LS=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
-const TITLE='<div class="lg"><span class="rc">● REC</span><h1>BACKROOMS</h1><p class="sb">LEVEL 0 — THE LOBBY</p></div><div class="nc mn"><button class="mb" onclick="start()">▶ ソロで始める</button><button class="mb" onclick="openOnline()">◈ オンライン（友達と）</button><button class="mb" onclick="openSet(0)">⚙ グラフィック設定</button><button class="mb" onclick="ov(HOW)">？ 遊び方</button></div><p class="ft">🎧 ヘッドホン推奨 ／ 暗い部屋で</p>';
+const TITLE='<div class="lg"><span class="rc">● REC</span><h1>BACKROOMS</h1><p class="sb">LEVEL 0 — THE LOBBY</p></div><div class="nc mn"><button class="mb" onclick="start()">▶ ソロで始める</button><button class="mb" onclick="openOnline()">◈ オンライン（友達と）</button><button class="mb" onclick="openSet(0)">⚙ 設定</button><button class="mb" onclick="ov(HOW)">？ 遊び方</button></div><p class="ft">🎧 ヘッドホン推奨 ／ 暗い部屋で</p>';
 const HOW='<h1 style="font-size:34px">遊び方</h1><div class="nc" style="max-width:640px;text-align:left"><p>古いビデオカメラを手に、あなたはバックルームズのレベル0へ迷い込んだ。黄ばんだ壁紙、湿ったカーペット、鳴り止まない蛍光灯のハム音。照明が落ちたとき、“彼ら”は動き出す。</p><p>■ 目的：1000〜1500m先にある緑の出口へ。画面左下のナビが方向と距離を示す。</p><p>■ 隠れる：壁際のロッカーに入れば、怪物がすぐ横にいてもやり過ごせる。</p><p>■ 穴と橋：底なしの穴に架かる細い橋は、走ると軋んで落ちる。</p><p>■ 敵：巨大な怪物は足音と地響きで接近を知らせる。スマイラーは見つめている間は動かない。捕まってもチャンスは2回。</p><p>■ オンライン：公開／非公開ルームで友達と同じ迷路を探索できる。</p><p>PC: WASD移動／Shift走る／Spaceジャンプ／C長押しでしゃがみ／マウス視点／N ナイトショット／E 隠れる<br>スマホ: 左画面スワイプで移動（端まで倒すとダッシュ）／右画面で視点／ボタンでジャンプ・しゃがむ・隠れる</p><p style="text-align:center"><button class="btn" onclick="ov(TITLE)">戻る</button></p></div>';
 let tj={x:0,y:0},FB=null,ON=null,MY=null,myRef=null,offP=null,offLb=null,rem={},sendT=0;const AV={},TS={},CFG=window.FIREBASE_CONFIG,tch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
 if(tch)document.body.classList.add('tc');
@@ -390,6 +405,8 @@ addEventListener('touchmove',e=>{if(state!=='play')return;e.preventDefault();for
  if(q.L){let dx=t.clientX-q.ox,dy=t.clientY-q.oy;const l=Math.hypot(dx,dy),m=60;if(l>m){dx*=m/l;dy*=m/l}tj={x:dx/m,y:dy/m};$('jk').style.transform='translate('+dx+'px,'+dy+'px)'}
  else{yaw-=(t.clientX-q.x)*.006;pitch=Math.max(-1.3,Math.min(1.3,pitch-(t.clientY-q.y)*.006));q.x=t.clientX;q.y=t.clientY}}},{passive:false});
 const te=e=>{for(const t of e.changedTouches){const q=TS[t.identifier];if(q&&q.L){tj={x:0,y:0};$('js').style.display='none';$('jk').style.transform=''}delete TS[t.identifier]}};addEventListener('touchend',te);addEventListener('touchcancel',te);
+const tbtn=(id,fn)=>{const b=$(id);if(!b)return;b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();fn(b)},{passive:false})};
+tbtn('jmp',()=>doJump());tbtn('hb',()=>tryHide());tbtn('nb',()=>{nvOn=1-nvOn});tbtn('snk',b=>{P.sn=P.sn?0:1;b.classList.toggle('on',!!P.sn)});
 // ---- skins (Minecraft 64x64 layout) + remote avatars
 function skinBox(w,h,d,u,v){const g=new THREE.BoxGeometry(w,h,d),a=g.attributes.uv;[[u+d+w,v+d,d,h],[u,v+d,d,h],[u+d,v,w,d],[u+d+w,v,w,d],[u+d,v+d,w,h],[u+2*d+w,v+d,w,h]].forEach((r,k)=>{const u0=r[0]/64,u1=(r[0]+r[2])/64,v1=1-r[1]/64,v0=1-(r[1]+r[3])/64;a.setXY(4*k,u0,v1);a.setXY(4*k+1,u1,v1);a.setXY(4*k+2,u0,v0);a.setXY(4*k+3,u1,v0)});return g}
 function loadSkin(a){const k=a.sk||'Steve',u=/^https:\/\//.test(k)?[k]:['https://minotar.net/skin/'+encodeURIComponent(k),'https://mc-heads.net/skin/'+encodeURIComponent(k)];let i=0;const tl=new THREE.TextureLoader();tl.setCrossOrigin('anonymous');
@@ -401,7 +418,7 @@ function mkAv(n,s){const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial(
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));sp.scale.set(36,9,1);sp.position.y=42;g.add(sp);scene.add(g);loadSkin(a);return a}
 function syncR(dt){const me=FB.uid;for(const k in AV)if(!rem[k]){scene.remove(AV[k].g);delete AV[k]}
  for(const k in rem){if(k===me)continue;const r=rem[k];let a=AV[k];if(!a){a=AV[k]=mkAv(r.n||'?',r.s);a.g.position.set(r.x,0,r.z)}
-  const g=a.g,dx=r.x-g.position.x,dz=r.z-g.position.z,e=Math.min(1,dt*8),mv=Math.hypot(dx,dz)>.05;a.spd=(a.spd||0)+((Math.hypot(dx,dz)*e/Math.max(dt,.001))-(a.spd||0))*.2;g.position.x+=dx*e;g.position.z+=dz*e;const dy=Math.atan2(Math.sin(r.y+Math.PI-g.rotation.y),Math.cos(r.y+Math.PI-g.rotation.y));g.rotation.y+=dy*Math.min(1,dt*3);a.hd.rotation.y=Math.max(-1.2,Math.min(1.2,dy));a.hd.rotation.x=Math.max(-1,Math.min(1,-(r.p||0)));a.jy=(a.jy||0)+((r.jy||0)-(a.jy||0))*e;a.fy=(a.fy||0)+(FH(r.x,r.z)-(a.fy||0))*e;g.position.y=a.jy+a.fy;a.cr=(a.cr||0)+((r.sn?1:0)-(a.cr||0))*e;g.scale.y=(1.8/32)*(1-a.cr*.25);
+  const g=a.g,dx=r.x-g.position.x,dz=r.z-g.position.z,e=Math.min(1,dt*8),mv=Math.hypot(dx,dz)>.05;a.spd=(a.spd||0)+((Math.hypot(dx,dz)*e/Math.max(dt,.001))-(a.spd||0))*.2;g.position.x+=dx*e;g.position.z+=dz*e;const dy=Math.atan2(Math.sin(r.y+Math.PI-g.rotation.y),Math.cos(r.y+Math.PI-g.rotation.y));g.rotation.y+=dy*Math.min(1,dt*3);a.hd.rotation.y=Math.max(-1.2,Math.min(1.2,dy));a.hd.rotation.x=Math.max(-1,Math.min(1,-(r.p||0)));a.jy=(a.jy||0)+((r.jy||0)-(a.jy||0))*e;a.fy=(a.fy||0)+(FH(r.x,r.z)-(a.fy||0))*e;g.position.y=a.jy+a.fy;a.rt=(a.rt||0)-dt;if(a.fy<-.12&&mv&&a.rt<=0){a.rt=.28;ripple(g.position.x,g.position.z,.7)}a.cr=(a.cr||0)+((r.sn?1:0)-(a.cr||0))*e;g.scale.y=(1.8/32)*(1-a.cr*.25);
   g.visible=!r.h;a.amp+=((mv?1:0)-a.amp)*e;a.ph+=mv?dt*9:0;const sw=Math.sin(a.ph)*.9*a.amp;a.ra.rotation.x=sw;a.la.rotation.x=-sw;a.rl.rotation.x=-sw;a.ll.rotation.x=sw;
   if(r.s!==a.sk){a.sk=r.s;loadSkin(a)}}}
 function net(now,dt){if(!ON)return;syncR(dt);tags();if(now-pgT>3000){pgT=now;const t=performance.now();FB.d.get(FB.d.ref(FB.db,"rooms/"+ON.id+"/seed")).then(()=>{PING=Math.round(performance.now()-t)}).catch(()=>{PING=-1})}if(state==='play'&&now-sendT>100){sendT=now;FB.d.update(myRef,Object.assign({x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+yaw.toFixed(2),h:P.hid?1:0,d:0,v:MYV,ht:P.ht||0,p:+pitch.toFixed(2),jy:+P.jy.toFixed(2),sn:P.snk?1:0},isAuth()?{mb:mobPack()}:{}))}}
@@ -437,6 +454,6 @@ function titleCam(dt){const t=pt;lf=.92+.08*Math.sin(t*37)*Math.sin(t*5.3);nvOn=
 
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;pt+=dt;fpsN++;if(now-fpsT>500){FPS=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;const e=$("st");if(e)e.textContent="FPS "+FPS+(ON?"　PING "+(PING<0?"--":PING)+" ms":"　オフライン")}
  if(state==='play')upd(dt);else if(state==='title')titleCam(dt);else if(state==='pause'){lf=1;lightUp()}else if(state==='dead'){U.dmg.value=Math.min(1,U.dmg.value+dt*3);U.glt.value=1}
- U.fg.value=SET.fg;U.fs.value=SET.fs;U.fc.value=SET.fc;U.fd.value=SET.fd;U.fv.value=SET.fv;FU.uT.value=(pt*.1)%1;WN1.offset.set(pt*.02%1,pt*.013%1);WN2.offset.set(-pt*.017%1,pt*.024%1);CAU.offset.set(pt*.03%1,pt*.02%1);document.body.classList.toggle('tt',state==='title');net(now,dt);U.t.value=pt;rn.setRenderTarget(rt);rn.render(scene,cam);rn.setRenderTarget(null);rn.render(ps,pc)}
+ U.fg.value=SET.fg;U.fs.value=SET.fs;U.fc.value=SET.fc;U.fd.value=SET.fd;U.fv.value=SET.fv;FU.uT.value=(pt*.1)%1;WN1.offset.set(pt*.02%1,pt*.013%1);WN2.offset.set(-pt*.017%1,pt*.024%1);CAU.offset.set(pt*.03%1,pt*.02%1);RU.uTm.value=pt;document.body.classList.toggle('tt',state==='title');net(now,dt);U.t.value=pt;rn.setRenderTarget(rt);rn.render(scene,cam);rn.setRenderTarget(null);rn.render(ps,pc)}
 requestAnimationFrame(loop);
 </script></body></html>
